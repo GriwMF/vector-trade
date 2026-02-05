@@ -1,20 +1,24 @@
 import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
 import { formatCredits } from '@/lib/formatters';
-import type { Ship, Upgrade } from '@/types';
+import type { Ship, Upgrade, Location } from '@/types';
 
 interface UpgradesTabProps {
   ship: Ship;
+  currentLocation?: Location;
 }
 
-export function UpgradesTab({ ship }: UpgradesTabProps) {
+export function UpgradesTab({ ship, currentLocation }: UpgradesTabProps) {
+  // Mock upgrades - in future these would come from backend
   const upgrades: Upgrade[] = [
-    { id: 'u1', name: 'Reinforced Plating', category: 'hull', currentLevel: 1, maxLevel: 5, currentValue: 100, nextValue: 120, upgradeCost: 5000 },
-    { id: 'u2', name: 'Expanded Hold', category: 'cargo', currentLevel: 2, maxLevel: 5, currentValue: 120, nextValue: 150, upgradeCost: 8500 },
-    { id: 'u3', name: 'Ion Thrusters', category: 'engine', currentLevel: 1, maxLevel: 3, currentValue: 12, nextValue: 15, upgradeCost: 12000 },
+    { id: 1, name: 'Reinforced Plating', category: 'hull', currentLevel: 1, maxLevel: 5, currentValue: ship.maxHull, nextValue: ship.maxHull + 20, upgradeCost: 5000 },
+    { id: 2, name: 'Expanded Hold', category: 'cargo', currentLevel: 1, maxLevel: 5, currentValue: ship.maxCargo, nextValue: ship.maxCargo + 10, upgradeCost: 8500 },
+    { id: 3, name: 'Ion Thrusters', category: 'engine', currentLevel: 1, maxLevel: 3, currentValue: 100, nextValue: 120, upgradeCost: 12000 },
   ];
 
-  if (ship.status !== 'docked') {
+  const hasShipyard = currentLocation?.hasShipyard || false;
+
+  if (ship.state !== 'docked') {
     return (
       <Panel className="p-12 text-center border-dashed border-2 border-border-subtle bg-transparent">
         <div className="mx-auto w-12 h-12 text-text-muted mb-4">
@@ -22,6 +26,18 @@ export function UpgradesTab({ ship }: UpgradesTabProps) {
         </div>
         <h3 className="text-lg font-medium text-text-primary">Shipyard Unavailable</h3>
         <p className="text-text-muted mt-2">Upgrades can only be installed while docked at a station with shipyard facilities.</p>
+      </Panel>
+    );
+  }
+
+  if (!hasShipyard) {
+    return (
+      <Panel className="p-12 text-center border-dashed border-2 border-border-subtle bg-transparent">
+        <div className="mx-auto w-12 h-12 text-text-muted mb-4">
+           <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+        </div>
+        <h3 className="text-lg font-medium text-text-primary">No Shipyard</h3>
+        <p className="text-text-muted mt-2">{currentLocation?.name || 'This location'} does not have shipyard facilities. Travel to a station with a shipyard to install upgrades.</p>
       </Panel>
     );
   }

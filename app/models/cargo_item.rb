@@ -13,9 +13,24 @@ class CargoItem < ApplicationRecord
     electronics: { name: "Electronics", category: :commodity, base_price: 80, volume: 1, description: "High-tech components" },
     gold: { name: "Gold", category: :rare, base_price: 150, volume: 1, description: "Precious metal, always in demand" },
     uranium: { name: "Uranium", category: :rare, base_price: 200, volume: 2, description: "Radioactive fuel, highly valuable" }
-  }
+  }.freeze
 
   def item_data
     ITEM_DATA[item_type.to_sym]
+  end
+
+  # Serialize for frontend
+  def as_frontend_json
+    data = item_data
+    {
+      id: id,
+      itemType: item_type,
+      name: data[:name],
+      quantity: quantity,
+      volume: data[:volume],
+      totalVolume: quantity * data[:volume],
+      unitValue: data[:base_price],
+      category: data[:category].to_s
+    }
   end
 end

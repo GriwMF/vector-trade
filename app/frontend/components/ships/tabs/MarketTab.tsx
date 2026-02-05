@@ -2,17 +2,17 @@ import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Table, TableRow, TableCell } from '@/components/ui/Table';
-import { Badge } from '@/components/ui/Badge';
-import { mockMarketListings } from '@/data/mock/market';
 import { formatCredits } from '@/lib/formatters';
-import type { Ship } from '@/types';
+import type { Ship, MarketOrder, Location } from '@/types';
 
 interface MarketTabProps {
   ship: Ship;
+  marketOrders: MarketOrder[];
+  currentLocation?: Location;
 }
 
-export function MarketTab({ ship }: MarketTabProps) {
-  if (ship.status !== 'docked') {
+export function MarketTab({ ship, marketOrders, currentLocation }: MarketTabProps) {
+  if (ship.state !== 'docked') {
     return (
       <Panel className="p-12 text-center border-dashed border-2 border-border-subtle bg-transparent">
         <div className="mx-auto w-12 h-12 text-text-muted mb-4">
@@ -24,40 +24,45 @@ export function MarketTab({ ship }: MarketTabProps) {
     );
   }
 
+  const cargoPercentage = ship.maxCargo > 0 ? Math.round((ship.cargoUsed / ship.maxCargo) * 100) : 0;
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2">
         <Panel
-          title={`Market: ${ship.location.stationName}`}
+          title={`Market: ${currentLocation?.name || ship.origin?.name}`}
           subtitle="Real-time commodity pricing"
         >
-          <Table headers={['Commodity', 'Supply/Demand', 'Buy Price', 'Sell Price', 'Action']}>
-            {mockMarketListings.map((item) => (
-              <TableRow key={item.itemId}>
-                <TableCell>
-                  <span className="font-medium">{item.itemName}</span>
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-col gap-1">
-                    <SupplyBadge level={item.supply} type="supply" />
-                    <SupplyBadge level={item.demand} type="demand" />
-                  </div>
-                </TableCell>
-                <TableCell className="font-mono text-accent-red">
-                  {formatCredits(item.buyPrice)}
-                </TableCell>
-                <TableCell className="font-mono text-accent-green">
-                   {formatCredits(item.sellPrice)}
-                </TableCell>
-                <TableCell>
-                   <div className="flex gap-2">
-                     <Button size="sm" variant="outline">Buy</Button>
-                     <Button size="sm" variant="outline">Sell</Button>
-                   </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </Table>
+          {marketOrders.length > 0 ? (
+            <Table headers={['Commodity', 'Stock', 'Buy Price', 'Sell Price', 'Action']}>
+              {marketOrders.map((order) => (
+                <TableRow key={order.id}>
+                  <TableCell>
+                    <span className="font-medium">{order.itemName}</span>
+                  </TableCell>
+                  <TableCell className="font-mono text-text-secondary">
+                    {order.stock}
+                  </TableCell>
+                  <TableCell className="font-mono text-accent-red">
+                    {order.priceBuy ? formatCredits(order.priceBuy) : '—'}
+                  </TableCell>
+                  <TableCell className="font-mono text-accent-green">
+                     {order.priceSell ? formatCredits(order.priceSell) : '—'}
+                  </TableCell>
+                  <TableCell>
+                     <div className="flex gap-2">
+                       {order.priceSell && <Button size="sm" variant="outline">Buy</Button>}
+                       {order.priceBuy && <Button size="sm" variant="outline">Sell</Button>}
+                     </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </Table>
+          ) : (
+            <div className="py-8 text-center text-text-muted">
+              No commodities available at this location.
+            </div>
+          )}
         </Panel>
       </div>
 
@@ -66,11 +71,7 @@ export function MarketTab({ ship }: MarketTabProps) {
           <div className="space-y-6">
             <div className="p-4 rounded bg-bg-base border border-border-default">
               <div className="text-xs text-text-muted uppercase mb-1">Selected Commodity</div>
-              <div className="font-medium text-lg text-text-primary">Titanium Ore</div>
-              <div className="mt-2 flex justify-between text-sm">
-                <span className="text-text-secondary">Station Sells:</span>
-                <span className="font-mono text-accent-red">{formatCredits(45)}</span>
-              </div>
+              <div className="font-medium text-lg text-text-primary">Select an item</div>
             </div>
 
             <div className="space-y-4">
@@ -89,36 +90,15 @@ export function MarketTab({ ship }: MarketTabProps) {
             <div className="pt-4 border-t border-border-subtle">
                <div className="flex justify-between items-center">
                  <span className="text-xs text-text-secondary uppercase">Cargo Space</span>
-                 <span className="text-xs font-mono text-text-primary">45 / 120</span>
+                 <span className="text-xs font-mono text-text-primary">{ship.cargoUsed} / {ship.maxCargo}</span>
                </div>
                <div className="w-full bg-bg-elevated h-1.5 rounded-full overflow-hidden mt-2">
-                  <div className="bg-text-secondary h-full w-[37%]"></div>
+                  <div className="bg-text-secondary h-full" style={{ width: `${cargoPercentage}%` }}></div>
                </div>
             </div>
           </div>
         </Panel>
       </div>
     </div>
-  );
-}
-
-function SupplyBadge({ level, type }: { level: string, type: 'supply' | 'demand' }) {
-  const colors = {
-    high: 'text-accent-green bg-green-900/20 border-green-900/30',
-    medium: 'text-accent-amber bg-amber-900/20 border-amber-900/30',
-    low: 'text-accent-red bg-red-900/20 border-red-900/30',
-    abundant: 'text-accent-green bg-green-900/20 border-green-900/30',
-    moderate: 'text-accent-amber bg-amber-900/20 border-amber-900/30',
-    scarce: 'text-accent-red bg-red-900/20 border-red-900/30',
-  };
-
-  // @ts-ignore - quick map lookup
-  const colorClass = colors[level] || 'text-text-muted';
-  const label = type === 'supply' ? `S: ${level}` : `D: ${level}`;
-
-  return (
-    <span className={`text-[10px] px-1.5 py-0.5 rounded border uppercase tracking-wider ${colorClass}`}>
-      {label}
-    </span>
   );
 }

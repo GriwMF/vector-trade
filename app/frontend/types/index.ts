@@ -3,75 +3,95 @@ export type FlashData = {
   alert?: string
 }
 
-export type SharedProps = {}
+export type SharedProps = {
+  user?: User;
+}
 
-export type ShipStatus = 'docked' | 'in_transit' | 'in_combat' | 'mining';
+// Enums matching backend
+export type ShipState = 'docked' | 'traveling' | 'mining' | 'combat';
 export type SecurityLevel = 'high' | 'medium' | 'low';
-export type StationType = 'trade_hub' | 'mining_outpost' | 'shipyard' | 'agricultural' | 'industrial' | 'mining_site' | 'outpost';
+export type LocationType = 'trade_hub' | 'mining_outpost' | 'shipyard' | 'agricultural' | 'industrial' | 'mining_site' | 'outpost';
+export type ItemType = 'water' | 'food' | 'medicine' | 'ore' | 'electronics' | 'gold' | 'uranium';
+export type ItemCategory = 'commodity' | 'rare';
 
-export interface Ship {
-  id: string;
+// User from backend
+export interface User {
+  id: number;
   name: string;
-  class: string;
-  status: ShipStatus;
-  location: {
-    systemId: string;
-    systemName: string;
-    stationId?: string;
-    stationName?: string;
-  };
-  stats: {
-    hull: { current: number; max: number };
-    cargo: { used: number; max: number };
-    fuel: { current: number; max: number };
-    speed: number;
-  };
   credits: number;
-  transitProgress?: number; // 0-100 if in transit
-  transitDestination?: string;
-  transitEta?: string;
 }
 
-export interface Station {
-  id: string;
+// Ship from backend
+export interface Ship {
+  id: number;
   name: string;
-  systemId: string;
-  type: StationType;
-  security: SecurityLevel;
+  state: ShipState;
+  hull: number;
+  maxHull: number;
+  maxCargo: number;
+  cargoUsed: number;
+  arrivalTime: string | null;
+  origin: { id: number; name: string } | null;
+  destination: { id: number; name: string } | null;
+}
+
+// Location (was Station) from backend
+export interface Location {
+  id: number;
+  name: string;
+  locationType: LocationType;
+  x: number;
+  y: number;
+  description: string | null;
+  deposits: number[];
+  sectorId: number;
+  securityLevel: SecurityLevel;
   hasShipyard: boolean;
-  isMinable: boolean;
-  position: { x: number; y: number }; // For SVG map
-  connectedTo: string[]; // Station IDs for hyperlanes
-  description?: string;
+  isMineable: boolean;
+  connectedTo: number[]; // Location IDs
 }
 
+// Sector from backend
 export interface Sector {
-  id: string;
+  id: number;
   name: string;
-  security: SecurityLevel;
-  stations: string[]; // Station IDs
-  bounds: { x: number; y: number; width: number; height: number };
+  security: number;
+  securityLevel: SecurityLevel;
 }
 
+// Hyperlane from backend
+export interface Hyperlane {
+  id: number;
+  location1Id: number;
+  location2Id: number;
+}
+
+// CargoItem from backend
 export interface CargoItem {
-  id: string;
+  id: number;
+  itemType: ItemType;
   name: string;
   quantity: number;
+  volume: number;
+  totalVolume: number;
   unitValue: number;
-  category: 'ore' | 'water' | 'food' | 'fuel' | 'electronics' | 'goods' | 'equipment';
+  category: string;
 }
 
-export interface MarketListing {
-  itemId: string;
+// MarketOrder from backend
+export interface MarketOrder {
+  id: number;
+  itemType: ItemType;
   itemName: string;
-  buyPrice: number;
-  sellPrice: number;
-  supply: 'abundant' | 'moderate' | 'scarce';
-  demand: 'high' | 'medium' | 'low';
+  priceBuy: number | null;
+  priceSell: number | null;
+  stock: number;
+  locationId: number;
 }
 
+// Upgrade - for future implementation
 export interface Upgrade {
-  id: string;
+  id: number;
   name: string;
   category: 'hull' | 'cargo' | 'engine' | 'weapons';
   currentLevel: number;

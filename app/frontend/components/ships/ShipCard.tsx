@@ -4,24 +4,29 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Meter } from '@/components/ui/Meter';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
-import { formatCredits } from '@/lib/formatters';
 import { cn } from '@/lib/cn';
-import type { Ship } from '@/types';
-import { mockStations } from '@/data/mock/stations';
+import type { Ship, Location } from '@/types';
 
 interface ShipCardProps {
   ship: Ship;
+  locations: Location[];
 }
 
-export function ShipCard({ ship }: ShipCardProps) {
+export function ShipCard({ ship, locations }: ShipCardProps) {
   const statusConfig = {
     docked: { label: 'Docked', color: 'green' as const },
-    in_transit: { label: 'In Transit', color: 'amber' as const },
-    in_combat: { label: 'In Combat', color: 'red' as const },
-    mining: { label: 'Mining', color: 'green' as const },
-  }[ship.status];
+    traveling: { label: 'In Transit', color: 'amber' as const },
+    combat: { label: 'In Combat', color: 'red' as const },
+    mining: { label: 'Mining', color: 'cyan' as const },
+  }[ship.state];
 
-  const destinations = mockStations.filter(s => s.id !== ship.location.stationId);
+  // Get connected locations for navigation
+  const currentLocation = locations.find(l => l.id === ship.origin?.id);
+  const destinations = currentLocation
+    ? locations.filter(l => currentLocation.connectedTo.includes(l.id))
+    : [];
+
+  const hullPercentage = ship.maxHull > 0 ? Math.round((ship.hull / ship.maxHull) * 100) : 0;
 
   return (
     <Panel variant="bordered" className="group hover:border-border-accent transition-colors h-full flex flex-col">
@@ -34,12 +39,12 @@ export function ShipCard({ ship }: ShipCardProps) {
           >
             {ship.name}
           </Link>
-          <p className="text-sm text-text-secondary font-mono">{ship.class}</p>
+          <p className="text-sm text-text-secondary font-mono">ID: {ship.id}</p>
         </div>
         <StatusIndicator
           status={statusConfig.color}
           label={statusConfig.label}
-          animate={ship.status !== 'docked'}
+          animate={ship.state !== 'docked'}
         />
       </div>
 
@@ -47,45 +52,39 @@ export function ShipCard({ ship }: ShipCardProps) {
       <div className="mb-4 p-2 rounded bg-bg-base border border-border-subtle">
         <span className="text-xs text-text-muted uppercase tracking-wider block mb-1">Location</span>
         <p className="text-sm font-mono text-text-primary truncate">
-          {ship.location.stationName || ship.location.systemName}
+          {ship.origin?.name || 'Deep Space'}
         </p>
-        {ship.status === 'in_transit' && ship.transitDestination && (
+        {ship.state === 'traveling' && ship.destination && (
           <div className="mt-3">
             <div className="flex justify-between text-xs text-text-muted mb-1">
-              <span>→ {ship.transitDestination}</span>
-              <span>{ship.transitEta}</span>
+              <span>→ {ship.destination.name}</span>
             </div>
-            <Meter value={ship.transitProgress || 0} max={100} variant="cyan" showText={false} />
+            <Meter value={50} max={100} variant="cyan" showText={false} />
           </div>
         )}
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-3 gap-2 mb-4 flex-1">
+      <div className="grid grid-cols-2 gap-2 mb-4 flex-1">
         <StatBox
           label="Cargo"
-          value={`${ship.stats.cargo.used}/${ship.stats.cargo.max}`}
-          percentage={(ship.stats.cargo.used / ship.stats.cargo.max) * 100}
+          value={`${ship.cargoUsed}/${ship.maxCargo}`}
+          percentage={ship.maxCargo > 0 ? (ship.cargoUsed / ship.maxCargo) * 100 : 0}
         />
         <StatBox
           label="Hull"
-          value={`${ship.stats.hull.current}%`}
-          percentage={ship.stats.hull.current}
-          variant={ship.stats.hull.current < 30 ? 'danger' : 'default'}
-        />
-        <StatBox
-          label="Credits"
-          value={formatCredits(ship.credits)}
-          variant="credits"
+          value={`${hullPercentage}%`}
+          percentage={hullPercentage}
+          variant={hullPercentage < 30 ? 'danger' : 'default'}
         />
       </div>
 
       {/* Quick Actions */}
       <div className="mt-auto space-y-3">
-        {ship.status === 'docked' && (
+        {ship.state === 'docked' && destinations.length > 0 && (
           <div className="flex gap-2 pt-3 border-t border-border-subtle">
             <Select
-              options={destinations.map(s => ({ value: s.id, label: s.name }))}
+              options={destinations.map(l => ({ value: String(l.id), label: l.name }))}
               placeholder="Destination..."
               className="flex-1"
             />

@@ -2,16 +2,18 @@ import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
-import { formatCredits } from '@/lib/formatters';
-import type { Ship } from '@/types';
+import type { Ship, Location } from '@/types';
 
 interface OverviewTabProps {
   ship: Ship;
+  currentLocation?: Location;
 }
 
-export function OverviewTab({ ship }: OverviewTabProps) {
-  const isDocked = ship.status === 'docked';
-  const inTransit = ship.status === 'in_transit';
+export function OverviewTab({ ship, currentLocation }: OverviewTabProps) {
+  const isDocked = ship.state === 'docked';
+  const inTransit = ship.state === 'traveling';
+
+  const hullPercentage = ship.maxHull > 0 ? Math.round((ship.hull / ship.maxHull) * 100) : 0;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -23,7 +25,7 @@ export function OverviewTab({ ship }: OverviewTabProps) {
               <div className="flex items-center gap-2">
                  <StatusIndicator
                    status={isDocked ? 'green' : inTransit ? 'amber' : 'red'}
-                   label={isDocked ? 'Docked' : inTransit ? 'In Transit' : 'Combat Alert'}
+                   label={isDocked ? 'Docked' : inTransit ? 'In Transit' : ship.state === 'mining' ? 'Mining' : 'Combat Alert'}
                  />
               </div>
             </div>
@@ -36,18 +38,18 @@ export function OverviewTab({ ship }: OverviewTabProps) {
 
           <div className="space-y-4">
             <ProgressBar
-              value={ship.stats.hull.current}
-              max={ship.stats.hull.max}
+              value={ship.hull}
+              max={ship.maxHull}
               label="Hull Integrity"
               showValue
-              variant={ship.stats.hull.current < 40 ? 'red' : 'green'}
+              variant={hullPercentage < 40 ? 'red' : 'green'}
             />
             <ProgressBar
-              value={ship.stats.fuel.current}
-              max={ship.stats.fuel.max}
-              label="Fuel Reserves"
+              value={ship.cargoUsed}
+              max={ship.maxCargo}
+              label="Cargo Capacity"
               showValue
-              variant="amber"
+              variant="cyan"
             />
           </div>
         </div>
@@ -57,24 +59,26 @@ export function OverviewTab({ ship }: OverviewTabProps) {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
              <div className="p-3 bg-bg-base rounded border border-border-subtle">
-               <span className="text-xs text-text-muted uppercase block mb-1">Current System</span>
-               <span className="text-lg font-mono text-text-primary">{ship.location.systemName}</span>
+               <span className="text-xs text-text-muted uppercase block mb-1">Sector</span>
+               <span className="text-lg font-mono text-text-primary capitalize">
+                 {currentLocation?.securityLevel || 'Unknown'} Security
+               </span>
              </div>
              <div className="p-3 bg-bg-base rounded border border-border-subtle">
                <span className="text-xs text-text-muted uppercase block mb-1">Location</span>
                <span className="text-lg font-mono text-text-primary">
-                 {ship.location.stationName || 'Deep Space'}
+                 {ship.origin?.name || 'Deep Space'}
                </span>
              </div>
           </div>
 
-          {inTransit && (
+          {inTransit && ship.destination && (
             <div className="p-4 bg-bg-elevated rounded border border-border-accent">
               <div className="flex justify-between items-end mb-2">
-                <span className="text-sm text-accent-cyan">En Route to {ship.transitDestination}</span>
-                <span className="font-mono text-accent-cyan animate-pulse">{ship.transitEta}</span>
+                <span className="text-sm text-accent-cyan">En Route to {ship.destination.name}</span>
+                <span className="font-mono text-accent-cyan animate-pulse">ETA pending</span>
               </div>
-              <ProgressBar value={ship.transitProgress || 0} variant="cyan" className="h-2" />
+              <ProgressBar value={50} max={100} variant="cyan" className="h-2" />
             </div>
           )}
 

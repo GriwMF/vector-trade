@@ -1,36 +1,40 @@
 import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
-import { mockStations } from '@/data/mock/stations';
-import { Ship } from '@/types';
+import type { Ship, Location } from '@/types';
 
 interface NavigationTabProps {
   ship: Ship;
+  locations: Location[];
+  currentLocation?: Location;
 }
 
-export function NavigationTab({ ship }: NavigationTabProps) {
-  const currentStation = mockStations.find(s => s.id === ship.location.stationId);
-  const connectedStations = currentStation
-    ? mockStations.filter(s => currentStation.connectedTo.includes(s.id))
+export function NavigationTab({ ship, locations, currentLocation }: NavigationTabProps) {
+  const connectedLocations = currentLocation
+    ? locations.filter(l => currentLocation.connectedTo.includes(l.id))
     : [];
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <Panel title="Route Planning">
-        {connectedStations.length > 0 ? (
+        {connectedLocations.length > 0 ? (
           <div className="space-y-4">
-            <p className="text-sm text-text-secondary mb-2">Available routes from {currentStation?.name}:</p>
-            {connectedStations.map(station => (
-              <div key={station.id} className="flex items-center justify-between p-3 rounded bg-bg-base border border-border-default hover:border-accent-cyan transition-colors group">
+            <p className="text-sm text-text-secondary mb-2">Available routes from {currentLocation?.name}:</p>
+            {connectedLocations.map(location => (
+              <div key={location.id} className="flex items-center justify-between p-3 rounded bg-bg-base border border-border-default hover:border-accent-cyan transition-colors group">
                  <div>
-                   <div className="font-medium text-text-primary group-hover:text-accent-cyan transition-colors">{station.name}</div>
-                   <div className="text-xs text-text-muted capitalize">{station.type} • Security: {station.security}</div>
+                   <div className="font-medium text-text-primary group-hover:text-accent-cyan transition-colors">{location.name}</div>
+                   <div className="text-xs text-text-muted capitalize">
+                     {location.locationType.replace('_', ' ')} • Security: {location.securityLevel}
+                   </div>
                  </div>
                  <div className="flex items-center gap-4">
                     <div className="text-right">
                        <div className="text-xs text-text-muted">Distance</div>
-                       <div className="font-mono text-sm">2.4 AU</div>
+                       <div className="font-mono text-sm">
+                         {currentLocation ? calculateDistance(currentLocation, location).toFixed(1) : '?'} AU
+                       </div>
                     </div>
-                    {ship.status === 'docked' && (
+                    {ship.state === 'docked' && (
                        <Button size="sm" variant="secondary">Set Course</Button>
                     )}
                  </div>
@@ -57,11 +61,17 @@ export function NavigationTab({ ship }: NavigationTabProps) {
             </div>
          </div>
          <div className="mt-4 p-3 bg-bg-elevated rounded text-xs text-text-secondary font-mono">
-            COORD: {currentStation?.position.x || 0}, {currentStation?.position.y || 0}
+            COORD: {currentLocation?.x || 0}, {currentLocation?.y || 0}
             <br/>
-            SECTOR: {ship.location.systemName}
+            SECTOR: {currentLocation?.securityLevel || 'Unknown'} Security
          </div>
       </Panel>
     </div>
   );
+}
+
+function calculateDistance(a: Location, b: Location): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  return Math.sqrt(dx * dx + dy * dy) / 50; // Scale for display
 }

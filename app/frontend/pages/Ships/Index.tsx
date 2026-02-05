@@ -1,9 +1,14 @@
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ShipCard } from '@/components/ships/ShipCard';
 import { Button } from '@/components/ui/Button';
-import { mockShips } from '@/data/mock/ships';
+import type { Ship, Location } from '@/types';
 
-export default function ShipsIndex() {
+interface ShipsIndexProps {
+  ships: Ship[];
+  locations: Location[];
+}
+
+export default function ShipsIndex({ ships = [], locations = [] }: ShipsIndexProps) {
   return (
     <>
       <PageHeader
@@ -17,9 +22,14 @@ export default function ShipsIndex() {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {mockShips.map((ship) => (
-          <ShipCard key={ship.id} ship={ship} />
+        {ships.map((ship) => (
+          <ShipCard key={ship.id} ship={ship} locations={locations} />
         ))}
+        {ships.length === 0 && (
+          <div className="col-span-full text-center py-12 text-text-muted">
+            No ships in your fleet. Purchase a vessel to begin trading.
+          </div>
+        )}
       </div>
     </>
   );

@@ -2,30 +2,33 @@ import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
 import { Table, TableRow, TableCell } from '@/components/ui/Table';
 import { Meter } from '@/components/ui/Meter';
-import { mockCargoItems } from '@/data/mock/cargo';
 import { formatCredits } from '@/lib/formatters';
-import type { Ship } from '@/types';
+import type { Ship, CargoItem } from '@/types';
 
 interface CargoTabProps {
   ship: Ship;
+  cargoItems: CargoItem[];
 }
 
-export function CargoTab({ ship }: CargoTabProps) {
-  // Mock cargo specific to this ship (subset of mock data)
-  // In a real app this would come from props
-  const shipCargo = mockCargoItems.slice(0, 3);
-  const usedCargo = ship.stats.cargo.used;
-  const maxCargo = ship.stats.cargo.max;
+export function CargoTab({ ship, cargoItems }: CargoTabProps) {
+  const usedCargo = ship.cargoUsed;
+  const maxCargo = ship.maxCargo;
+
+  // Group cargo by category for breakdown
+  const cargoByCategory = cargoItems.reduce((acc, item) => {
+    acc[item.category] = (acc[item.category] || 0) + item.totalVolume;
+    return acc;
+  }, {} as Record<string, number>);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2">
         <Panel
           title="Cargo Hold Manifest"
-          headerAction={<Button variant="danger" size="sm" variant="outline">Jettison All</Button>}
+          headerAction={<Button size="sm" variant="outline">Jettison All</Button>}
         >
           <Table headers={['Item', 'Type', 'Quantity', 'Est. Value', 'Actions']}>
-            {shipCargo.map((item) => (
+            {cargoItems.map((item) => (
               <TableRow key={item.id}>
                 <TableCell className="font-medium">{item.name}</TableCell>
                 <TableCell>
@@ -44,7 +47,7 @@ export function CargoTab({ ship }: CargoTabProps) {
                 </TableCell>
               </TableRow>
             ))}
-            {shipCargo.length === 0 && (
+            {cargoItems.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="text-center text-text-muted py-8">
                   Cargo hold is empty.
@@ -80,14 +83,12 @@ export function CargoTab({ ship }: CargoTabProps) {
             <div className="mt-6 text-left">
               <h4 className="text-xs font-bold text-text-secondary uppercase mb-3">Contents Breakdown</h4>
               <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-text-muted">Ore</span>
-                  <span className="font-mono">25</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-text-muted">Goods</span>
-                  <span className="font-mono">15</span>
-                </div>
+                {Object.entries(cargoByCategory).map(([category, volume]) => (
+                  <div key={category} className="flex justify-between text-sm">
+                    <span className="text-text-muted capitalize">{category}</span>
+                    <span className="font-mono">{volume}</span>
+                  </div>
+                ))}
                 <div className="flex justify-between text-sm">
                    <span className="text-text-muted">Empty Space</span>
                    <span className="font-mono text-accent-green">{maxCargo - usedCargo}</span>

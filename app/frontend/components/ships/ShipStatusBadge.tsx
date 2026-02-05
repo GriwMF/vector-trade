@@ -1,23 +1,22 @@
-import { Badge } from '@/components/ui/Badge';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
-import type { Ship } from '@/types';
+import type { ShipState } from '@/types';
 
 interface ShipStatusBadgeProps {
-  status: Ship.status;
+  state: ShipState;
   className?: string;
 }
 
-export function ShipStatusBadge({ status, className }: ShipStatusBadgeProps) {
+export function ShipStatusBadge({ state, className }: ShipStatusBadgeProps) {
   const config = {
-    docked: { label: 'Docked', variant: 'success' as const, color: 'green' as const },
-    in_transit: { label: 'In Transit', variant: 'warning' as const, color: 'amber' as const },
-    in_combat: { label: 'Combat', variant: 'danger' as const, color: 'red' as const },
-    mining: { label: 'Mining', variant: 'info' as const, color: 'green' as const },
-  }[status];
+    docked: { label: 'Docked', color: 'green' as const },
+    traveling: { label: 'In Transit', color: 'amber' as const },
+    combat: { label: 'Combat', color: 'red' as const },
+    mining: { label: 'Mining', color: 'cyan' as const },
+  }[state];
 
   return (
     <div className={className}>
-      <StatusIndicator status={config.color} label={config.label} animate={status !== 'docked'} />
+      <StatusIndicator status={config.color} label={config.label} animate={state !== 'docked'} />
     </div>
   );
 }

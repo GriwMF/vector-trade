@@ -2,23 +2,26 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { CreditDisplay } from '@/components/dashboard/CreditDisplay';
 import { FleetOverview } from '@/components/dashboard/FleetOverview';
 import { Panel } from '@/components/ui/Panel';
-import { mockShips } from '@/data/mock/ships';
+import type { User, Ship } from '@/types';
 
-export default function DashboardIndex() {
-  const totalCredits = mockShips.reduce((sum, ship) => sum + ship.credits, 0) + 189450; // Mock total
+interface DashboardIndexProps {
+  user: User | null;
+  ships: Ship[];
+}
 
+export default function DashboardIndex({ user, ships = [] }: DashboardIndexProps) {
   return (
     <>
       <PageHeader
         title="Command Dashboard"
-        subtitle="Welcome back, Commander. System status nominal."
+        subtitle={`Welcome back, ${user?.name || 'Commander'}. System status nominal.`}
       />
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Left Column - Key Stats */}
         <div className="xl:col-span-2 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <CreditDisplay amount={totalCredits} />
+            <CreditDisplay amount={user?.credits || 0} />
             <Panel title="Market Index">
               <div className="h-full flex flex-col justify-center">
                 <div className="flex justify-between items-center mb-2">
@@ -57,7 +60,7 @@ export default function DashboardIndex() {
 
         {/* Right Column - Fleet & Status */}
         <div className="space-y-6">
-          <FleetOverview ships={mockShips} />
+          <FleetOverview ships={ships} />
 
           <Panel title="System Status" subtitle="Cluster Alpha-9">
             <div className="space-y-3">

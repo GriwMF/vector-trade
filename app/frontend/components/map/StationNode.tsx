@@ -1,18 +1,20 @@
 import { cn } from '@/lib/cn';
-import type { Station } from '@/types';
+import type { Location } from '@/types';
 
 interface StationNodeProps {
-  station: Station;
+  location: Location;
   isSelected: boolean;
   isHovered: boolean;
+  hasShip: boolean;
   onSelect: () => void;
   onHover: (hovered: boolean) => void;
 }
 
 export function StationNode({
-  station,
+  location,
   isSelected,
   isHovered,
+  hasShip,
   onSelect,
   onHover,
 }: StationNodeProps) {
@@ -21,14 +23,14 @@ export function StationNode({
     high: '#00ff88',
     medium: '#ffb800',
     low: '#ff3d5a',
-  }[station.security];
+  }[location.securityLevel];
 
   // Determine shape/icon based on type (simplified for now as circles/squares)
-  const isHub = station.type === 'trade_hub' || station.type === 'shipyard';
+  const isHub = location.locationType === 'trade_hub' || location.locationType === 'shipyard';
 
   return (
     <g
-      transform={`translate(${station.position.x}, ${station.position.y})`}
+      transform={`translate(${location.x}, ${location.y})`}
       onClick={(e) => {
         e.stopPropagation();
         onSelect();
@@ -66,6 +68,17 @@ export function StationNode({
         />
       )}
 
+      {/* Ship indicator */}
+      {hasShip && (
+        <circle
+          r={3}
+          cx={isHub ? 10 : 6}
+          cy={isHub ? -10 : -6}
+          fill="#00d4ff"
+          className="animate-pulse"
+        />
+      )}
+
       {/* Core Node */}
       {isHub ? (
         // Hubs are squares (diamonds)
@@ -99,7 +112,7 @@ export function StationNode({
         )}
         style={{ fill: 'var(--color-text-primary)' }}
       >
-        {station.name}
+        {location.name}
       </text>
     </g>
   );

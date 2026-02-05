@@ -8,10 +8,10 @@ interface FleetOverviewProps {
 }
 
 export function FleetOverview({ ships }: FleetOverviewProps) {
-  const dockedCount = ships.filter(s => s.status === 'docked').length;
-  const transitCount = ships.filter(s => s.status === 'in_transit').length;
-  const combatCount = ships.filter(s => s.status === 'in_combat').length;
-  const miningCount = ships.filter(s => s.status === 'mining').length;
+  const dockedCount = ships.filter(s => s.state === 'docked').length;
+  const transitCount = ships.filter(s => s.state === 'traveling').length;
+  const combatCount = ships.filter(s => s.state === 'combat').length;
+  const miningCount = ships.filter(s => s.state === 'mining').length;
 
   return (
     <Panel
@@ -51,15 +51,15 @@ export function FleetOverview({ ships }: FleetOverviewProps) {
             <div className="flex items-center gap-3">
               <StatusIndicator
                 status={
-                  ship.status === 'docked' ? 'green' :
-                  ship.status === 'in_transit' ? 'amber' :
-                  ship.status === 'in_combat' ? 'red' : 'gray'
+                  ship.state === 'docked' ? 'green' :
+                  ship.state === 'traveling' ? 'amber' :
+                  ship.state === 'combat' ? 'red' : 'cyan'
                 }
-                animate={ship.status !== 'docked'}
+                animate={ship.state !== 'docked'}
               />
               <div>
                 <p className="font-medium text-sm text-text-primary">{ship.name}</p>
-                <p className="text-xs text-text-muted">{ship.location.stationName || ship.location.systemName}</p>
+                <p className="text-xs text-text-muted">{ship.origin?.name || 'Deep Space'}</p>
               </div>
             </div>
             <Link href={`/ships/${ship.id}`} className="text-xs font-mono text-text-secondary hover:text-accent-cyan">
@@ -67,6 +67,11 @@ export function FleetOverview({ ships }: FleetOverviewProps) {
             </Link>
           </div>
         ))}
+        {ships.length === 0 && (
+          <div className="text-center py-4 text-text-muted text-sm">
+            No ships in your fleet.
+          </div>
+        )}
       </div>
     </Panel>
   );

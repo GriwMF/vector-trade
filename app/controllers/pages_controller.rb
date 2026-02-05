@@ -1,20 +1,39 @@
 class PagesController < ApplicationController
+  before_action :set_current_user
+
   def dashboard
-    render inertia: 'Dashboard/Index'
+    render inertia: 'Dashboard/Index', props: {
+      user: @current_user&.as_frontend_json,
+      ships: user_ships_json
+    }
   end
 
   def ships_index
-    render inertia: 'Ships/Index'
+    render inertia: 'Ships/Index', props: {
+      ships: user_ships_json,
+      locations: Location.includes(:sector).map(&:as_frontend_json)
+    }
   end
 
   def ships_show
-    # In a real app, we'd fetch the ship here.
-    # For now, we just pass the ID to the frontend to look up in mock data.
-    render inertia: 'Ships/Show', props: { shipId: params[:id] }
+    ship = Ship.includes(:origin, :destination, :cargo_items).find_by(id: params[:id])
+    location = ship&.origin
+
+    render inertia: 'Ships/Show', props: {
+      ship: ship&.as_frontend_json,
+      cargoItems: ship&.cargo_items&.map(&:as_frontend_json) || [],
+      marketOrders: location&.market_orders&.map(&:as_frontend_json) || [],
+      locations: Location.includes(:sector).map(&:as_frontend_json)
+    }
   end
 
   def map
-    render inertia: 'Map/Index'
+    render inertia: 'Map/Index', props: {
+      locations: Location.includes(:sector, :hyperlanes_as_location1, :hyperlanes_as_location2).map(&:as_frontend_json),
+      sectors: Sector.all.map(&:as_frontend_json),
+      hyperlanes: Hyperlane.all.map(&:as_frontend_json),
+      ships: user_ships_json
+    }
   end
 
   def contracts
@@ -23,5 +42,17 @@ class PagesController < ApplicationController
 
   def settings
     render inertia: 'Settings/Index'
+  end
+
+  private
+
+  def set_current_user
+    # For now, use the first user. In a real app, this would come from authentication.
+    @current_user = User.first
+  end
+
+  def user_ships_json
+    return [] unless @current_user
+    @current_user.ships.includes(:origin, :destination, :cargo_items).map(&:as_frontend_json)
   end
 end

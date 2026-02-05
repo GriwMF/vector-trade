@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_04_085804) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_05_173735) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -22,6 +22,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_04_085804) do
     t.integer "quantity"
     t.datetime "updated_at", null: false
     t.index ["owner_type", "owner_id"], name: "index_cargo_items_on_owner"
+  end
+
+  create_table "hyperlanes", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "location1_id", null: false
+    t.bigint "location2_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["location1_id"], name: "index_hyperlanes_on_location1_id"
+    t.index ["location2_id"], name: "index_hyperlanes_on_location2_id"
   end
 
   create_table "locations", force: :cascade do |t|
@@ -79,6 +88,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_04_085804) do
     t.datetime "updated_at", null: false
   end
 
+  add_foreign_key "hyperlanes", "locations", column: "location1_id"
+  add_foreign_key "hyperlanes", "locations", column: "location2_id"
   add_foreign_key "locations", "sectors"
   add_foreign_key "market_orders", "locations"
   add_foreign_key "ships", "locations", column: "destination_id"

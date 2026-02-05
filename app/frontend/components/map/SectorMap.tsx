@@ -1,32 +1,57 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { cn } from '@/lib/cn';
-import { mockStations, mockSectors } from '@/data/mock/stations';
 import { StationNode } from './StationNode';
 import { HyperlanePath } from './HyperlanePath';
-import type { Station } from '@/types';
+import type { Location, Sector, Hyperlane, Ship } from '@/types';
 import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
 
-export function SectorMap() {
-  const [selectedStation, setSelectedStation] = useState<Station | null>(null);
-  const [hoveredStation, setHoveredStation] = useState<string | null>(null);
+interface SectorMapProps {
+  locations: Location[];
+  sectors: Sector[];
+  hyperlanes: Hyperlane[];
+  ships: Ship[];
+}
 
-  // Build hyperlane connections (deduplicated)
-  const hyperlanes: Array<[Station, Station]> = [];
-  const seen = new Set<string>();
+export function SectorMap({ locations, sectors, hyperlanes, ships }: SectorMapProps) {
+  const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
+  const [hoveredLocationId, setHoveredLocationId] = useState<number | null>(null);
 
-  mockStations.forEach(station => {
-    station.connectedTo.forEach(targetId => {
-      const key = [station.id, targetId].sort().join('-');
-      if (!seen.has(key)) {
-        seen.add(key);
-        const target = mockStations.find(s => s.id === targetId);
-        if (target) {
-          hyperlanes.push([station, target]);
+  // Build hyperlane pairs for rendering
+  const hyperlanePairs = useMemo(() => {
+    return hyperlanes.map(h => {
+      const loc1 = locations.find(l => l.id === h.location1Id);
+      const loc2 = locations.find(l => l.id === h.location2Id);
+      return loc1 && loc2 ? [loc1, loc2] as [Location, Location] : null;
+    }).filter((pair): pair is [Location, Location] => pair !== null);
+  }, [hyperlanes, locations]);
+
+  // Calculate sector bounds from locations
+  const sectorBounds = useMemo(() => {
+    return sectors.map(sector => {
+      const sectorLocations = locations.filter(l => l.sectorId === sector.id);
+      if (sectorLocations.length === 0) return null;
+
+      const xs = sectorLocations.map(l => l.x);
+      const ys = sectorLocations.map(l => l.y);
+      const padding = 40;
+
+      return {
+        sector,
+        bounds: {
+          x: Math.min(...xs) - padding,
+          y: Math.min(...ys) - padding,
+          width: Math.max(...xs) - Math.min(...xs) + padding * 2,
+          height: Math.max(...ys) - Math.min(...ys) + padding * 2,
         }
-      }
-    });
-  });
+      };
+    }).filter((s): s is NonNullable<typeof s> => s !== null);
+  }, [sectors, locations]);
+
+  // Find ships at selected location
+  const shipsAtLocation = selectedLocation
+    ? ships.filter(s => s.origin?.id === selectedLocation.id)
+    : [];
 
   return (
     <div className="flex h-full gap-4">
@@ -65,28 +90,28 @@ export function SectorMap() {
         <svg
           viewBox="0 0 700 500"
           className="w-full h-full"
-          onClick={() => setSelectedStation(null)}
+          onClick={() => setSelectedLocation(null)}
         >
           {/* Sector regions (Backgrounds) */}
-          {mockSectors.map(sector => (
+          {sectorBounds.map(({ sector, bounds }) => (
             <g key={sector.id}>
               <rect
-                x={sector.bounds.x}
-                y={sector.bounds.y}
-                width={sector.bounds.width}
-                height={sector.bounds.height}
+                x={bounds.x}
+                y={bounds.y}
+                width={bounds.width}
+                height={bounds.height}
                 rx={16}
                 fill="currentColor"
                 className={cn(
                   'opacity-[0.03] transition-opacity hover:opacity-[0.05]',
-                  sector.security === 'high' && 'text-accent-green',
-                  sector.security === 'medium' && 'text-accent-amber',
-                  sector.security === 'low' && 'text-accent-red',
+                  sector.securityLevel === 'high' && 'text-accent-green',
+                  sector.securityLevel === 'medium' && 'text-accent-amber',
+                  sector.securityLevel === 'low' && 'text-accent-red',
                 )}
               />
               <text
-                x={sector.bounds.x + 16}
-                y={sector.bounds.y + 24}
+                x={bounds.x + 16}
+                y={bounds.y + 24}
                 className="fill-current text-text-secondary text-[10px] font-mono uppercase tracking-widest opacity-50"
               >
                 {sector.name}
@@ -95,29 +120,30 @@ export function SectorMap() {
           ))}
 
           {/* Hyperlanes */}
-          {hyperlanes.map(([from, to]) => (
+          {hyperlanePairs.map(([from, to]) => (
             <HyperlanePath
               key={`${from.id}-${to.id}`}
-              from={from.position}
-              to={to.position}
+              from={{ x: from.x, y: from.y }}
+              to={{ x: to.x, y: to.y }}
               highlighted={
-                hoveredStation === from.id ||
-                hoveredStation === to.id ||
-                selectedStation?.id === from.id ||
-                selectedStation?.id === to.id
+                hoveredLocationId === from.id ||
+                hoveredLocationId === to.id ||
+                selectedLocation?.id === from.id ||
+                selectedLocation?.id === to.id
               }
             />
           ))}
 
-          {/* Stations */}
-          {mockStations.map(station => (
+          {/* Locations */}
+          {locations.map(location => (
             <StationNode
-              key={station.id}
-              station={station}
-              isSelected={selectedStation?.id === station.id}
-              isHovered={hoveredStation === station.id}
-              onSelect={() => setSelectedStation(station)}
-              onHover={(hovered) => setHoveredStation(hovered ? station.id : null)}
+              key={location.id}
+              location={location}
+              isSelected={selectedLocation?.id === location.id}
+              isHovered={hoveredLocationId === location.id}
+              hasShip={ships.some(s => s.origin?.id === location.id)}
+              onSelect={() => setSelectedLocation(location)}
+              onHover={(hovered) => setHoveredLocationId(hovered ? location.id : null)}
             />
           ))}
         </svg>
@@ -125,39 +151,48 @@ export function SectorMap() {
 
       {/* Side Panel Info */}
       <div className="w-80 shrink-0">
-        {selectedStation ? (
-          <Panel title={selectedStation.name} subtitle={`${selectedStation.type.replace('_', ' ')}`}>
+        {selectedLocation ? (
+          <Panel title={selectedLocation.name} subtitle={selectedLocation.locationType.replace('_', ' ')}>
             <div className="space-y-4">
-               <p className="text-sm text-text-secondary">{selectedStation.description}</p>
+               <p className="text-sm text-text-secondary">{selectedLocation.description || 'No description available.'}</p>
 
                <div className="space-y-2 pt-2 border-t border-border-subtle">
                  <div className="flex justify-between text-sm">
                    <span className="text-text-muted">Security</span>
                    <span className={cn(
                      "font-mono uppercase",
-                     selectedStation.security === 'high' ? 'text-accent-green' :
-                     selectedStation.security === 'medium' ? 'text-accent-amber' : 'text-accent-red'
+                     selectedLocation.securityLevel === 'high' ? 'text-accent-green' :
+                     selectedLocation.securityLevel === 'medium' ? 'text-accent-amber' : 'text-accent-red'
                    )}>
-                     {selectedStation.security}
+                     {selectedLocation.securityLevel}
                    </span>
                  </div>
                  <div className="flex justify-between text-sm">
                    <span className="text-text-muted">Services</span>
                    <div className="text-right">
-                     {selectedStation.hasShipyard && <span className="block text-accent-cyan text-xs">Shipyard</span>}
-                     {selectedStation.isMinable && <span className="block text-accent-amber text-xs">Mining Field</span>}
-                     {!selectedStation.hasShipyard && !selectedStation.isMinable && <span className="text-text-muted text-xs">Standard Docking</span>}
+                     {selectedLocation.hasShipyard && <span className="block text-accent-cyan text-xs">Shipyard</span>}
+                     {selectedLocation.isMineable && <span className="block text-accent-amber text-xs">Mining Field</span>}
+                     {!selectedLocation.hasShipyard && !selectedLocation.isMineable && <span className="text-text-muted text-xs">Standard Docking</span>}
                    </div>
                  </div>
                  <div className="flex justify-between text-sm">
-                   <span className="text-text-muted">System</span>
-                   <span className="font-mono text-text-primary uppercase">{selectedStation.systemId}</span>
+                   <span className="text-text-muted">Coordinates</span>
+                   <span className="font-mono text-text-primary">{selectedLocation.x}, {selectedLocation.y}</span>
                  </div>
                </div>
 
+               {shipsAtLocation.length > 0 && (
+                 <div className="pt-2 border-t border-border-subtle">
+                   <span className="text-xs text-text-muted uppercase block mb-2">Your Ships Here</span>
+                   {shipsAtLocation.map(ship => (
+                     <div key={ship.id} className="text-sm text-accent-cyan">{ship.name}</div>
+                   ))}
+                 </div>
+               )}
+
                <div className="pt-4 mt-4 border-t border-border-subtle">
                  <Button fullWidth>Set Destination</Button>
-                 {selectedStation.hasShipyard && (
+                 {selectedLocation.hasShipyard && (
                     <Button fullWidth variant="secondary" className="mt-2">View Shipyard</Button>
                  )}
                </div>
