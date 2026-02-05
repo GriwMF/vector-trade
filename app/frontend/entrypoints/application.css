@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+
+@plugin '@tailwindcss/typography';
+@plugin '@tailwindcss/forms';
+
+@theme {
+  /* === BACKGROUND LAYERS === */
+  --color-bg-void: #0a0a0f;           /* Deepest background */
+  --color-bg-base: #0d0d14;           /* Main app background */
+  --color-bg-surface: #12121a;        /* Cards, panels */
+  --color-bg-elevated: #1a1a24;       /* Hover states, modals */
+  --color-bg-overlay: #22222e;        /* Dropdowns, tooltips */
+
+  /* === TEXT HIERARCHY === */
+  --color-text-primary: #e8e8ed;      /* Main content */
+  --color-text-secondary: #9494a8;    /* Labels, descriptions */
+  --color-text-muted: #5a5a6e;        /* Disabled, hints */
+  --color-text-inverse: #0d0d14;      /* On bright backgrounds */
+
+  /* === TACTICAL ACCENT COLORS === */
+  --color-accent-cyan: #00d4ff;       /* Primary actions, links */
+  --color-accent-cyan-muted: #0099b8; /* Hover states */
+  --color-accent-amber: #ffb800;      /* Warnings, credits */
+  --color-accent-green: #00ff88;      /* Success, online, safe */
+  --color-accent-red: #ff3d5a;        /* Danger, errors, hostile */
+  --color-accent-purple: #a855f7;     /* Rare items, special */
+
+  /* === SECURITY LEVELS (Map) === */
+  --color-security-high: #00ff88;     /* Green - Safe space */
+  --color-security-medium: #ffb800;   /* Yellow - Caution */
+  --color-security-low: #ff3d5a;      /* Red - Dangerous */
+
+  /* === BORDERS & LINES === */
+  --color-border-subtle: #1f1f2a;     /* Dividers */
+  --color-border-default: #2a2a38;    /* Card borders */
+  --color-border-strong: #3a3a4a;     /* Focus rings */
+  --color-border-accent: #00d4ff40;   /* Highlighted borders */
+
+  /* === TYPOGRAPHY === */
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* === SPACING SCALE === */
+  --spacing-panel: 1.5rem;            /* 24px - Panel padding */
+  --spacing-card: 1rem;               /* 16px - Card padding */
+}
+
+@layer utilities {
+  .font-data {
+    font-family: var(--font-mono);
+    font-feature-settings: 'tnum' 1;  /* Tabular numbers */
+    letter-spacing: 0.02em;
+  }
+
+  .font-ui {
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+
+  .text-header {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.75rem;
+  }
+
+  /* Custom Scrollbar */
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: var(--color-bg-base);
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: var(--color-border-default);
+    border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: var(--color-text-muted);
+  }
+}
