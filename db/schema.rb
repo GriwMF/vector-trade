@@ -10,9 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_05_173735) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_06_170637) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "activity_logs", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "loggable_id", null: false
+    t.string "loggable_type", null: false
+    t.string "message", null: false
+    t.jsonb "metadata", default: {}
+    t.integer "severity", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["loggable_type", "loggable_id"], name: "index_activity_logs_on_loggable"
+    t.index ["user_id", "created_at"], name: "index_activity_logs_on_user_id_and_created_at"
+    t.index ["user_id"], name: "index_activity_logs_on_user_id"
+  end
 
   create_table "cargo_items", force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -66,9 +80,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_05_173735) do
 
   create_table "ships", force: :cascade do |t|
     t.datetime "arrival_time"
+    t.integer "cargo_level", default: 1, null: false
     t.datetime "created_at", null: false
     t.bigint "destination_id"
     t.integer "hull"
+    t.integer "hull_level", default: 1, null: false
     t.integer "max_cargo"
     t.integer "max_hull"
     t.string "name"
@@ -88,6 +104,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_05_173735) do
     t.datetime "updated_at", null: false
   end
 
+  add_foreign_key "activity_logs", "users"
   add_foreign_key "hyperlanes", "locations", column: "location1_id"
   add_foreign_key "hyperlanes", "locations", column: "location2_id"
   add_foreign_key "locations", "sectors"

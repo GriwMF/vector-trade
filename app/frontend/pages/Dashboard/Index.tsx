@@ -2,14 +2,39 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { CreditDisplay } from '@/components/dashboard/CreditDisplay';
 import { FleetOverview } from '@/components/dashboard/FleetOverview';
 import { Panel } from '@/components/ui/Panel';
-import type { User, Ship } from '@/types';
+import { cn } from '@/lib/cn';
+import type { User, Ship, ActivityLog } from '@/types';
 
 interface DashboardIndexProps {
   user: User | null;
   ships: Ship[];
+  activityLogs: ActivityLog[];
 }
 
-export default function DashboardIndex({ user, ships = [] }: DashboardIndexProps) {
+function getLogStyle(log: ActivityLog): { dot: string; text: string; row: string } {
+  const msg = log.message.toLowerCase();
+
+  if (msg.startsWith('arrived')) {
+    return { dot: 'bg-text-muted', text: 'text-text-muted', row: '' };
+  }
+  if (msg.startsWith('purchased')) {
+    return { dot: 'bg-accent-amber', text: 'text-accent-amber', row: '' };
+  }
+  if (msg.startsWith('sold')) {
+    return { dot: 'bg-accent-green', text: 'text-accent-green', row: '' };
+  }
+  if (msg.startsWith('jettisoned')) {
+    return { dot: 'bg-accent-red', text: 'text-accent-red', row: '' };
+  }
+
+  // Fallback by severity
+  if (log.severity === 'danger') return { dot: 'bg-accent-red', text: 'text-accent-red', row: '' };
+  if (log.severity === 'warning') return { dot: 'bg-accent-amber', text: 'text-accent-amber', row: '' };
+  if (log.severity === 'success') return { dot: 'bg-accent-green', text: 'text-accent-green', row: '' };
+  return { dot: 'bg-text-muted', text: 'text-text-secondary', row: '' };
+}
+
+export default function DashboardIndex({ user, ships = [], activityLogs = [] }: DashboardIndexProps) {
   return (
     <>
       <PageHeader
@@ -38,22 +63,28 @@ export default function DashboardIndex({ user, ships = [] }: DashboardIndexProps
             </Panel>
           </div>
 
-          {/* Recent Activity Mock */}
+          {/* Activity Log */}
           <Panel title="Comms Log">
              <ul className="space-y-0 divide-y divide-border-subtle">
-               {[
-                 { time: '09:42', source: 'Nexus Prime', msg: 'Transfer complete: 24,850 credits received.', type: 'success' },
-                 { time: '08:15', source: 'Fleet Command', msg: 'Ship "Iron Merchant" departed for Refinery Alpha.', type: 'info' },
-                 { time: '04:30', source: 'System Alert', msg: 'Pirate activity reported in Gamma Draconis.', type: 'warning' },
-               ].map((log, i) => (
-                 <li key={i} className="py-3 flex gap-4 text-sm">
-                   <span className="font-mono text-text-muted shrink-0">{log.time}</span>
-                   <span className="font-semibold text-text-secondary shrink-0 w-32">{log.source}</span>
-                   <span className={log.type === 'warning' ? 'text-accent-amber' : 'text-text-primary'}>
-                     {log.msg}
-                   </span>
+               {activityLogs.length > 0 ? (
+                 activityLogs.map((log) => {
+                   const style = getLogStyle(log);
+                   return (
+                     <li key={log.id} className={cn('py-3 flex items-center gap-3 text-sm', style.row)}>
+                       <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', style.dot)} />
+                       <span className="font-mono text-text-muted shrink-0">{log.time}</span>
+                       <span className="font-semibold text-text-secondary shrink-0 w-32 truncate">{log.source}</span>
+                       <span className={style.text}>
+                         {log.message}
+                       </span>
+                     </li>
+                   );
+                 })
+               ) : (
+                 <li className="py-3 text-sm text-text-muted text-center">
+                   No activity recorded yet.
                  </li>
-               ))}
+               )}
              </ul>
           </Panel>
         </div>

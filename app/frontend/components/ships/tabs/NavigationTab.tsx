@@ -1,5 +1,8 @@
+import { useState } from 'react';
+import { router } from '@inertiajs/react';
 import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
+import { cn } from '@/lib/cn';
 import type { Ship, Location } from '@/types';
 
 interface NavigationTabProps {
@@ -9,14 +12,38 @@ interface NavigationTabProps {
 }
 
 export function NavigationTab({ ship, locations, currentLocation }: NavigationTabProps) {
+  const [launchingTo, setLaunchingTo] = useState<number | null>(null);
+
   const connectedLocations = currentLocation
     ? locations.filter(l => currentLocation.connectedTo.includes(l.id))
     : [];
 
+  const canLaunch = ship.state !== 'traveling';
+
+  const handleLaunch = (destinationId: number) => {
+    if (!canLaunch || launchingTo !== null) return;
+
+    setLaunchingTo(destinationId);
+    router.post(`/ships/${ship.id}/launch`, {
+      destination_id: destinationId
+    }, {
+      preserveState: true,
+      preserveScroll: true,
+      onFinish: () => setLaunchingTo(null)
+    });
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <Panel title="Route Planning">
-        {connectedLocations.length > 0 ? (
+        {ship.state === 'traveling' ? (
+          <div className="text-center py-8">
+            <div className="text-accent-amber mb-2">Ship in transit</div>
+            <p className="text-text-muted text-sm">
+              En route to {ship.destination?.name || 'destination'}
+            </p>
+          </div>
+        ) : connectedLocations.length > 0 ? (
           <div className="space-y-4">
             <p className="text-sm text-text-secondary mb-2">Available routes from {currentLocation?.name}:</p>
             {connectedLocations.map(location => (
@@ -34,9 +61,14 @@ export function NavigationTab({ ship, locations, currentLocation }: NavigationTa
                          {currentLocation ? calculateDistance(currentLocation, location).toFixed(1) : '?'} AU
                        </div>
                     </div>
-                    {ship.state === 'docked' && (
-                       <Button size="sm" variant="secondary">Set Course</Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleLaunch(location.id)}
+                      disabled={launchingTo !== null}
+                    >
+                      {launchingTo === location.id ? 'Launching...' : 'Launch'}
+                    </Button>
                  </div>
               </div>
             ))}
@@ -48,23 +80,61 @@ export function NavigationTab({ ship, locations, currentLocation }: NavigationTa
         )}
       </Panel>
 
-      <Panel title="Sector Preview">
-         <div className="aspect-video bg-bg-void rounded border border-border-subtle flex items-center justify-center relative overflow-hidden">
-            {/* Grid background */}
-            <div className="absolute inset-0 opacity-20"
-                 style={{ backgroundImage: 'radial-gradient(circle, #333 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
-            </div>
+      <Panel title="Current Location">
+         {currentLocation ? (
+           <div className="space-y-4">
+             <div className="p-3 bg-bg-base rounded border border-border-subtle">
+               <div className="text-xs text-text-muted uppercase tracking-wider mb-1">Station</div>
+               <div className="text-lg font-medium text-text-primary">{currentLocation.name}</div>
+               <div className="text-sm text-text-secondary capitalize mt-0.5">
+                 {currentLocation.locationType.replace('_', ' ')}
+               </div>
+             </div>
 
-            <div className="text-center">
-               <p className="text-text-muted text-sm">Interactive Map Module</p>
-               <p className="text-xs text-text-muted opacity-60 mt-1">Visit Map Tab for Full View</p>
-            </div>
-         </div>
-         <div className="mt-4 p-3 bg-bg-elevated rounded text-xs text-text-secondary font-mono">
-            COORD: {currentLocation?.x || 0}, {currentLocation?.y || 0}
-            <br/>
-            SECTOR: {currentLocation?.securityLevel || 'Unknown'} Security
-         </div>
+             <div className="grid grid-cols-2 gap-3">
+               <div className="p-3 bg-bg-base rounded border border-border-subtle">
+                 <div className="text-xs text-text-muted uppercase tracking-wider mb-1">Security</div>
+                 <div className={cn(
+                   'text-sm font-mono font-semibold capitalize',
+                   currentLocation.securityLevel === 'high' && 'text-accent-green',
+                   currentLocation.securityLevel === 'medium' && 'text-accent-amber',
+                   currentLocation.securityLevel === 'low' && 'text-accent-red',
+                 )}>
+                   {currentLocation.securityLevel}
+                 </div>
+               </div>
+               <div className="p-3 bg-bg-base rounded border border-border-subtle">
+                 <div className="text-xs text-text-muted uppercase tracking-wider mb-1">Coordinates</div>
+                 <div className="text-sm font-mono text-text-primary">
+                   {currentLocation.x}, {currentLocation.y}
+                 </div>
+               </div>
+             </div>
+
+             <div className="p-3 bg-bg-base rounded border border-border-subtle">
+               <div className="text-xs text-text-muted uppercase tracking-wider mb-2">Facilities</div>
+               <div className="flex flex-wrap gap-2">
+                 {currentLocation.hasShipyard && (
+                   <span className="text-xs px-2 py-1 rounded bg-accent-cyan/10 text-accent-cyan border border-accent-cyan/20">Shipyard</span>
+                 )}
+                 {currentLocation.isMineable && (
+                   <span className="text-xs px-2 py-1 rounded bg-accent-amber/10 text-accent-amber border border-accent-amber/20">Mining</span>
+                 )}
+                 <span className="text-xs px-2 py-1 rounded bg-bg-elevated text-text-secondary border border-border-subtle">
+                   {connectedLocations.length} Route{connectedLocations.length !== 1 ? 's' : ''}
+                 </span>
+               </div>
+             </div>
+
+             {currentLocation.description && (
+               <p className="text-sm text-text-muted italic">{currentLocation.description}</p>
+             )}
+           </div>
+         ) : (
+           <div className="text-center py-8 text-text-muted text-sm">
+             No location data available.
+           </div>
+         )}
       </Panel>
     </div>
   );

@@ -13,6 +13,7 @@ export type SecurityLevel = 'high' | 'medium' | 'low';
 export type LocationType = 'trade_hub' | 'mining_outpost' | 'shipyard' | 'agricultural' | 'industrial' | 'mining_site' | 'outpost';
 export type ItemType = 'water' | 'food' | 'medicine' | 'ore' | 'electronics' | 'gold' | 'uranium';
 export type ItemCategory = 'commodity' | 'rare';
+export type Severity = 'info' | 'success' | 'warning' | 'danger';
 
 // User from backend
 export interface User {
@@ -33,6 +34,7 @@ export interface Ship {
   arrivalTime: string | null;
   origin: { id: number; name: string } | null;
   destination: { id: number; name: string } | null;
+  upgrades: ShipUpgrade[];
 }
 
 // Location (was Station) from backend
@@ -87,16 +89,27 @@ export interface MarketOrder {
   priceSell: number | null;
   stock: number;
   locationId: number;
+  volume: number;
 }
 
-// Upgrade - for future implementation
-export interface Upgrade {
-  id: number;
+// Ship upgrade from backend
+export interface ShipUpgrade {
+  category: 'hull' | 'cargo';
   name: string;
-  category: 'hull' | 'cargo' | 'engine' | 'weapons';
   currentLevel: number;
   maxLevel: number;
   currentValue: number;
   nextValue: number;
   upgradeCost: number;
+  isMaxed: boolean;
+}
+
+// ActivityLog from backend
+export interface ActivityLog {
+  id: number;
+  time: string;
+  source: string;
+  message: string;
+  severity: Severity;
+  createdAt: string;
 }

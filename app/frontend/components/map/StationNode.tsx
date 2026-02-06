@@ -1,8 +1,10 @@
 import { cn } from '@/lib/cn';
-import type { Location } from '@/types';
+import { formatCredits } from '@/lib/formatters';
+import type { Location, MarketOrder } from '@/types';
 
 interface StationNodeProps {
   location: Location;
+  marketOrders: MarketOrder[];
   isSelected: boolean;
   isHovered: boolean;
   hasShip: boolean;
@@ -12,6 +14,7 @@ interface StationNodeProps {
 
 export function StationNode({
   location,
+  marketOrders,
   isSelected,
   isHovered,
   hasShip,
@@ -101,19 +104,60 @@ export function StationNode({
         />
       )}
 
-      {/* Label (only show on hover or select) */}
+      {/* Always-visible compact label */}
       <text
-        y={isHub ? 24 : 18}
+        y={isHub ? 22 : 16}
         textAnchor="middle"
-        className={cn(
-          "text-[10px] fill-current font-mono pointer-events-none transition-opacity duration-200 select-none",
-          isSelected || isHovered ? "opacity-100" : "opacity-0",
-          isSelected ? "font-bold" : "font-normal",
-        )}
-        style={{ fill: 'var(--color-text-primary)' }}
+        className="text-[9px] font-mono pointer-events-none select-none opacity-60"
+        style={{ fill: 'var(--station-color)' }}
       >
-        {location.name}
+        {location.name}{location.hasShipyard ? ' [S]' : ''}
       </text>
+
+      {/* Market Tooltip (show on hover, not when selected) */}
+      {isHovered && !isSelected && marketOrders.length > 0 && (
+        <foreignObject
+          x={20}
+          y={-60}
+          width={160}
+          height={140}
+          className="pointer-events-none overflow-visible"
+        >
+          <div className="bg-bg-surface/95 backdrop-blur border border-border-default rounded p-2 shadow-lg">
+            <div className="text-[10px] font-bold text-text-primary mb-1 truncate">
+              {location.name}
+            </div>
+            <div className="text-[9px] text-text-muted mb-2">
+              {marketOrders.length} commodities
+            </div>
+            <div className="space-y-0.5">
+              <div className="flex text-[8px] text-text-muted">
+                <span className="flex-1">Item</span>
+                <span className="w-10 text-right">Buy</span>
+                <span className="w-10 text-right">Sell</span>
+              </div>
+              {marketOrders.slice(0, 4).map(order => (
+                <div key={order.id} className="flex text-[9px]">
+                  <span className="flex-1 text-text-secondary truncate pr-1">
+                    {order.itemName}
+                  </span>
+                  <span className="w-10 text-right font-mono text-accent-red">
+                    {order.priceSell || '—'}
+                  </span>
+                  <span className="w-10 text-right font-mono text-accent-green">
+                    {order.priceBuy || '—'}
+                  </span>
+                </div>
+              ))}
+              {marketOrders.length > 4 && (
+                <div className="text-[8px] text-text-muted text-center pt-1">
+                  +{marketOrders.length - 4} more
+                </div>
+              )}
+            </div>
+          </div>
+        </foreignObject>
+      )}
     </g>
   );
 }

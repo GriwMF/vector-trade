@@ -18,7 +18,8 @@ class MarketOrder < ApplicationRecord
       priceBuy: price_buy,
       priceSell: price_sell,
       stock: stock,
-      locationId: location_id
+      locationId: location_id,
+      volume: data[:volume]
     }
   end
 end

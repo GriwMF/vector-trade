@@ -2,18 +2,20 @@ import { useState, useMemo } from 'react';
 import { cn } from '@/lib/cn';
 import { StationNode } from './StationNode';
 import { HyperlanePath } from './HyperlanePath';
-import type { Location, Sector, Hyperlane, Ship } from '@/types';
+import type { Location, Sector, Hyperlane, Ship, MarketOrder } from '@/types';
 import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
+import { formatCredits } from '@/lib/formatters';
 
 interface SectorMapProps {
   locations: Location[];
   sectors: Sector[];
   hyperlanes: Hyperlane[];
   ships: Ship[];
+  marketOrders: MarketOrder[];
 }
 
-export function SectorMap({ locations, sectors, hyperlanes, ships }: SectorMapProps) {
+export function SectorMap({ locations, sectors, hyperlanes, ships, marketOrders }: SectorMapProps) {
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
   const [hoveredLocationId, setHoveredLocationId] = useState<number | null>(null);
 
@@ -48,9 +50,26 @@ export function SectorMap({ locations, sectors, hyperlanes, ships }: SectorMapPr
     }).filter((s): s is NonNullable<typeof s> => s !== null);
   }, [sectors, locations]);
 
+  // Group market orders by location
+  const marketOrdersByLocation = useMemo(() => {
+    const grouped: Record<number, MarketOrder[]> = {};
+    marketOrders.forEach(order => {
+      if (!grouped[order.locationId]) {
+        grouped[order.locationId] = [];
+      }
+      grouped[order.locationId].push(order);
+    });
+    return grouped;
+  }, [marketOrders]);
+
   // Find ships at selected location
   const shipsAtLocation = selectedLocation
     ? ships.filter(s => s.origin?.id === selectedLocation.id)
+    : [];
+
+  // Find market orders at selected location
+  const selectedLocationMarket = selectedLocation
+    ? marketOrdersByLocation[selectedLocation.id] || []
     : [];
 
   return (
@@ -139,6 +158,7 @@ export function SectorMap({ locations, sectors, hyperlanes, ships }: SectorMapPr
             <StationNode
               key={location.id}
               location={location}
+              marketOrders={marketOrdersByLocation[location.id] || []}
               isSelected={selectedLocation?.id === location.id}
               isHovered={hoveredLocationId === location.id}
               hasShip={ships.some(s => s.origin?.id === location.id)}
@@ -187,6 +207,31 @@ export function SectorMap({ locations, sectors, hyperlanes, ships }: SectorMapPr
                    {shipsAtLocation.map(ship => (
                      <div key={ship.id} className="text-sm text-accent-cyan">{ship.name}</div>
                    ))}
+                 </div>
+               )}
+
+               {/* Market Data */}
+               {selectedLocationMarket.length > 0 && (
+                 <div className="pt-2 border-t border-border-subtle">
+                   <span className="text-xs text-text-muted uppercase block mb-2">Market Prices</span>
+                   <div className="space-y-1">
+                     <div className="flex text-xs text-text-muted mb-1">
+                       <span className="flex-1">Commodity</span>
+                       <span className="w-16 text-right">Buy</span>
+                       <span className="w-16 text-right">Sell</span>
+                     </div>
+                     {selectedLocationMarket.map(order => (
+                       <div key={order.id} className="flex text-sm">
+                         <span className="flex-1 text-text-primary truncate">{order.itemName}</span>
+                         <span className="w-16 text-right font-mono text-accent-red">
+                           {order.priceSell ? formatCredits(order.priceSell) : '—'}
+                         </span>
+                         <span className="w-16 text-right font-mono text-accent-green">
+                           {order.priceBuy ? formatCredits(order.priceBuy) : '—'}
+                         </span>
+                       </div>
+                     ))}
+                   </div>
                  </div>
                )}
 

@@ -7,9 +7,10 @@ import type { Ship, Location } from '@/types';
 interface OverviewTabProps {
   ship: Ship;
   currentLocation?: Location;
+  onNavigate?: () => void;
 }
 
-export function OverviewTab({ ship, currentLocation }: OverviewTabProps) {
+export function OverviewTab({ ship, currentLocation, onNavigate }: OverviewTabProps) {
   const isDocked = ship.state === 'docked';
   const inTransit = ship.state === 'traveling';
 
@@ -29,8 +30,8 @@ export function OverviewTab({ ship, currentLocation }: OverviewTabProps) {
                  />
               </div>
             </div>
-            {isDocked ? (
-              <Button variant="primary">Undock Ship</Button>
+            {isDocked && onNavigate ? (
+              <Button variant="primary" onClick={onNavigate}>Plot Course</Button>
             ) : (
               <Button variant="danger" disabled>Emergency Stop</Button>
             )}
@@ -74,11 +75,15 @@ export function OverviewTab({ ship, currentLocation }: OverviewTabProps) {
 
           {inTransit && ship.destination && (
             <div className="p-4 bg-bg-elevated rounded border border-border-accent">
-              <div className="flex justify-between items-end mb-2">
+              <div className="flex items-center gap-2">
+                <span className="text-accent-cyan animate-pulse">●</span>
                 <span className="text-sm text-accent-cyan">En Route to {ship.destination.name}</span>
-                <span className="font-mono text-accent-cyan animate-pulse">ETA pending</span>
               </div>
-              <ProgressBar value={50} max={100} variant="cyan" className="h-2" />
+              {ship.arrivalTime && (
+                <div className="mt-2">
+                  <ProgressBar value={50} max={100} variant="cyan" className="h-2" />
+                </div>
+              )}
             </div>
           )}
 

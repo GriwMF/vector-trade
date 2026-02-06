@@ -1,8 +1,8 @@
-import { Link } from '@inertiajs/react';
+import { useState } from 'react';
+import { Link, router } from '@inertiajs/react';
 import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
-import { Meter } from '@/components/ui/Meter';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 import { cn } from '@/lib/cn';
 import type { Ship, Location } from '@/types';
@@ -13,6 +13,9 @@ interface ShipCardProps {
 }
 
 export function ShipCard({ ship, locations }: ShipCardProps) {
+  const [selectedDestination, setSelectedDestination] = useState<string>('');
+  const [isLaunching, setIsLaunching] = useState(false);
+
   const statusConfig = {
     docked: { label: 'Docked', color: 'green' as const },
     traveling: { label: 'In Transit', color: 'amber' as const },
@@ -27,6 +30,21 @@ export function ShipCard({ ship, locations }: ShipCardProps) {
     : [];
 
   const hullPercentage = ship.maxHull > 0 ? Math.round((ship.hull / ship.maxHull) * 100) : 0;
+  const canLaunch = ship.state !== 'traveling' && selectedDestination && !isLaunching;
+
+  const handleLaunch = () => {
+    if (!canLaunch) return;
+
+    setIsLaunching(true);
+    router.post(`/ships/${ship.id}/launch`, {
+      destination_id: selectedDestination
+    }, {
+      onFinish: () => {
+        setIsLaunching(false);
+        setSelectedDestination('');
+      }
+    });
+  };
 
   return (
     <Panel variant="bordered" className="group hover:border-border-accent transition-colors h-full flex flex-col">
@@ -39,7 +57,7 @@ export function ShipCard({ ship, locations }: ShipCardProps) {
           >
             {ship.name}
           </Link>
-          <p className="text-sm text-text-secondary font-mono">ID: {ship.id}</p>
+          <p className="text-sm text-text-secondary font-mono">VT-{String(ship.id).padStart(3, '0')}</p>
         </div>
         <StatusIndicator
           status={statusConfig.color}
@@ -55,11 +73,9 @@ export function ShipCard({ ship, locations }: ShipCardProps) {
           {ship.origin?.name || 'Deep Space'}
         </p>
         {ship.state === 'traveling' && ship.destination && (
-          <div className="mt-3">
-            <div className="flex justify-between text-xs text-text-muted mb-1">
-              <span>→ {ship.destination.name}</span>
-            </div>
-            <Meter value={50} max={100} variant="cyan" showText={false} />
+          <div className="mt-2 flex items-center gap-1.5 text-xs text-accent-cyan">
+            <span className="animate-pulse">●</span>
+            <span>En route to {ship.destination.name}</span>
           </div>
         )}
       </div>
@@ -81,14 +97,23 @@ export function ShipCard({ ship, locations }: ShipCardProps) {
 
       {/* Quick Actions */}
       <div className="mt-auto space-y-3">
-        {ship.state === 'docked' && destinations.length > 0 && (
+        {ship.state !== 'traveling' && destinations.length > 0 && (
           <div className="flex gap-2 pt-3 border-t border-border-subtle">
             <Select
               options={destinations.map(l => ({ value: String(l.id), label: l.name }))}
               placeholder="Destination..."
               className="flex-1"
+              value={selectedDestination}
+              onChange={(e) => setSelectedDestination(e.target.value)}
             />
-            <Button variant="primary" size="sm">Launch</Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleLaunch}
+              disabled={!canLaunch}
+            >
+              {isLaunching ? 'Launching...' : 'Launch'}
+            </Button>
           </div>
         )}
 

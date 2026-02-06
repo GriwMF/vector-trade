@@ -25,7 +25,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
               error && 'border-accent-red focus:border-accent-red focus:ring-accent-red',
               className
             )}
-            defaultValue=""
+            {...(props.value === undefined && { defaultValue: "" })}
             {...props}
           >
             {props.placeholder && (

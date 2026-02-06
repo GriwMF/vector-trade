@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { router } from '@inertiajs/react';
 import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
 import { Table, TableRow, TableCell } from '@/components/ui/Table';
@@ -11,6 +13,28 @@ interface CargoTabProps {
 }
 
 export function CargoTab({ ship, cargoItems }: CargoTabProps) {
+  const [processingId, setProcessingId] = useState<number | null>(null);
+  const [isJettisoningAll, setIsJettisoningAll] = useState(false);
+
+  const handleDump = (item: CargoItem) => {
+    if (!window.confirm(`Jettison ${item.quantity}x ${item.name}? This cannot be undone.`)) return;
+    setProcessingId(item.id);
+    router.post(`/ships/${ship.id}/jettison`, { cargo_item_id: item.id }, {
+      preserveState: true,
+      preserveScroll: true,
+      onFinish: () => setProcessingId(null),
+    });
+  };
+
+  const handleJettisonAll = () => {
+    if (!window.confirm('Jettison ALL cargo? This will permanently destroy everything in the hold.')) return;
+    setIsJettisoningAll(true);
+    router.post(`/ships/${ship.id}/jettison_all`, {}, {
+      preserveState: true,
+      preserveScroll: true,
+      onFinish: () => setIsJettisoningAll(false),
+    });
+  };
   const usedCargo = ship.cargoUsed;
   const maxCargo = ship.maxCargo;
 
@@ -25,7 +49,17 @@ export function CargoTab({ ship, cargoItems }: CargoTabProps) {
       <div className="lg:col-span-2">
         <Panel
           title="Cargo Hold Manifest"
-          headerAction={<Button size="sm" variant="outline">Jettison All</Button>}
+          headerAction={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleJettisonAll}
+              disabled={cargoItems.length === 0 || isJettisoningAll}
+              className="text-accent-red hover:text-accent-red hover:bg-red-900/20"
+            >
+              {isJettisoningAll ? 'Jettisoning...' : 'Jettison All'}
+            </Button>
+          }
         >
           <Table headers={['Item', 'Type', 'Quantity', 'Est. Value', 'Actions']}>
             {cargoItems.map((item) => (
@@ -41,8 +75,14 @@ export function CargoTab({ ship, cargoItems }: CargoTabProps) {
                   {formatCredits(item.unitValue * item.quantity)}
                 </TableCell>
                 <TableCell>
-                  <Button size="sm" variant="ghost" className="text-accent-red hover:text-accent-red hover:bg-red-900/20">
-                    Dump
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-accent-red hover:text-accent-red hover:bg-red-900/20"
+                    onClick={() => handleDump(item)}
+                    disabled={processingId === item.id}
+                  >
+                    {processingId === item.id ? 'Dumping...' : 'Dump'}
                   </Button>
                 </TableCell>
               </TableRow>

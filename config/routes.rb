@@ -13,6 +13,18 @@ Rails.application.routes.draw do
   get 'dashboard', to: 'pages#dashboard'
   get 'ships', to: 'pages#ships_index'
   get 'ships/:id', to: 'pages#ships_show'
+
+  # Ship actions
+  resources :ships, only: [] do
+    member do
+      post :launch
+      post :buy
+      post :sell
+      post :jettison
+      post :jettison_all
+      post :upgrade
+    end
+  end
   get 'map', to: 'pages#map'
   get 'contracts', to: 'pages#contracts'
   get 'settings', to: 'pages#settings'
