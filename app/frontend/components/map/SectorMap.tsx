@@ -13,9 +13,12 @@ interface SectorMapProps {
   hyperlanes: Hyperlane[];
   ships: Ship[];
   marketOrders: MarketOrder[];
+  onLaunch?: (locationId: number) => void;
+  canLaunch?: boolean;
+  launchingLocationId?: number | null;
 }
 
-export function SectorMap({ locations, sectors, hyperlanes, ships, marketOrders }: SectorMapProps) {
+export function SectorMap({ locations, sectors, hyperlanes, ships, marketOrders, onLaunch, canLaunch = true, launchingLocationId = null }: SectorMapProps) {
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
   const [hoveredLocationId, setHoveredLocationId] = useState<number | null>(null);
 
@@ -174,73 +177,79 @@ export function SectorMap({ locations, sectors, hyperlanes, ships, marketOrders 
         {selectedLocation ? (
           <Panel title={selectedLocation.name} subtitle={selectedLocation.locationType.replace('_', ' ')}>
             <div className="space-y-4">
-               <p className="text-sm text-text-secondary">{selectedLocation.description || 'No description available.'}</p>
+              <p className="text-sm text-text-secondary">{selectedLocation.description || 'No description available.'}</p>
 
-               <div className="space-y-2 pt-2 border-t border-border-subtle">
-                 <div className="flex justify-between text-sm">
-                   <span className="text-text-muted">Security</span>
-                   <span className={cn(
-                     "font-mono uppercase",
-                     selectedLocation.securityLevel === 'high' ? 'text-accent-green' :
-                     selectedLocation.securityLevel === 'medium' ? 'text-accent-amber' : 'text-accent-red'
-                   )}>
-                     {selectedLocation.securityLevel}
-                   </span>
-                 </div>
-                 <div className="flex justify-between text-sm">
-                   <span className="text-text-muted">Services</span>
-                   <div className="text-right">
-                     {selectedLocation.hasShipyard && <span className="block text-accent-cyan text-xs">Shipyard</span>}
-                     {selectedLocation.isMineable && <span className="block text-accent-amber text-xs">Mining Field</span>}
-                     {!selectedLocation.hasShipyard && !selectedLocation.isMineable && <span className="text-text-muted text-xs">Standard Docking</span>}
-                   </div>
-                 </div>
-                 <div className="flex justify-between text-sm">
-                   <span className="text-text-muted">Coordinates</span>
-                   <span className="font-mono text-text-primary">{selectedLocation.x}, {selectedLocation.y}</span>
-                 </div>
-               </div>
+              <div className="space-y-2 pt-2 border-t border-border-subtle">
+                <div className="flex justify-between text-sm">
+                  <span className="text-text-muted">Security</span>
+                  <span className={cn(
+                    "font-mono uppercase",
+                    selectedLocation.securityLevel === 'high' ? 'text-accent-green' :
+                      selectedLocation.securityLevel === 'medium' ? 'text-accent-amber' : 'text-accent-red'
+                  )}>
+                    {selectedLocation.securityLevel}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-text-muted">Services</span>
+                  <div className="text-right">
+                    {selectedLocation.hasShipyard && <span className="block text-accent-cyan text-xs">Shipyard</span>}
+                    {selectedLocation.isMineable && <span className="block text-accent-amber text-xs">Mining Field</span>}
+                    {!selectedLocation.hasShipyard && !selectedLocation.isMineable && <span className="text-text-muted text-xs">Standard Docking</span>}
+                  </div>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-text-muted">Coordinates</span>
+                  <span className="font-mono text-text-primary">{selectedLocation.x}, {selectedLocation.y}</span>
+                </div>
+              </div>
 
-               {shipsAtLocation.length > 0 && (
-                 <div className="pt-2 border-t border-border-subtle">
-                   <span className="text-xs text-text-muted uppercase block mb-2">Your Ships Here</span>
-                   {shipsAtLocation.map(ship => (
-                     <div key={ship.id} className="text-sm text-accent-cyan">{ship.name}</div>
-                   ))}
-                 </div>
-               )}
+              {shipsAtLocation.length > 0 && (
+                <div className="pt-2 border-t border-border-subtle">
+                  <span className="text-xs text-text-muted uppercase block mb-2">Your Ships Here</span>
+                  {shipsAtLocation.map(ship => (
+                    <div key={ship.id} className="text-sm text-accent-cyan">{ship.name}</div>
+                  ))}
+                </div>
+              )}
 
-               {/* Market Data */}
-               {selectedLocationMarket.length > 0 && (
-                 <div className="pt-2 border-t border-border-subtle">
-                   <span className="text-xs text-text-muted uppercase block mb-2">Market Prices</span>
-                   <div className="space-y-1">
-                     <div className="flex text-xs text-text-muted mb-1">
-                       <span className="flex-1">Commodity</span>
-                       <span className="w-16 text-right">Buy</span>
-                       <span className="w-16 text-right">Sell</span>
-                     </div>
-                     {selectedLocationMarket.map(order => (
-                       <div key={order.id} className="flex text-sm">
-                         <span className="flex-1 text-text-primary truncate">{order.itemName}</span>
-                         <span className="w-16 text-right font-mono text-accent-red">
-                           {order.priceSell ? formatCredits(order.priceSell) : '—'}
-                         </span>
-                         <span className="w-16 text-right font-mono text-accent-green">
-                           {order.priceBuy ? formatCredits(order.priceBuy) : '—'}
-                         </span>
-                       </div>
-                     ))}
-                   </div>
-                 </div>
-               )}
+              {/* Market Data */}
+              {selectedLocationMarket.length > 0 && (
+                <div className="pt-2 border-t border-border-subtle">
+                  <span className="text-xs text-text-muted uppercase block mb-2">Market Prices</span>
+                  <div className="space-y-1">
+                    <div className="flex text-xs text-text-muted mb-1">
+                      <span className="flex-1">Commodity</span>
+                      <span className="w-16 text-right">Buy</span>
+                      <span className="w-16 text-right">Sell</span>
+                    </div>
+                    {selectedLocationMarket.map(order => (
+                      <div key={order.id} className="flex text-sm">
+                        <span className="flex-1 text-text-primary truncate">{order.itemName}</span>
+                        <span className="w-16 text-right font-mono text-accent-red">
+                          {order.priceSell ? formatCredits(order.priceSell) : '—'}
+                        </span>
+                        <span className="w-16 text-right font-mono text-accent-green">
+                          {order.priceBuy ? formatCredits(order.priceBuy) : '—'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-               <div className="pt-4 mt-4 border-t border-border-subtle">
-                 <Button fullWidth>Set Destination</Button>
-                 {selectedLocation.hasShipyard && (
-                    <Button fullWidth variant="secondary" className="mt-2">View Shipyard</Button>
-                 )}
-               </div>
+              <div className="pt-4 mt-4 border-t border-border-subtle">
+                <Button
+                  fullWidth
+                  onClick={() => onLaunch?.(selectedLocation.id)}
+                  disabled={!onLaunch || !canLaunch || (launchingLocationId !== null)}
+                >
+                  {launchingLocationId === selectedLocation.id ? 'Launching...' : (onLaunch ? 'Launch Ship' : 'Set Destination')}
+                </Button>
+                {selectedLocation.hasShipyard && (
+                  <Button fullWidth variant="secondary" className="mt-2">View Shipyard</Button>
+                )}
+              </div>
             </div>
           </Panel>
         ) : (

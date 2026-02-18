@@ -26,6 +26,23 @@ class Location < ApplicationRecord
     deposits.present? && deposits.any?
   end
 
+  # Map deposit indices to readable resource info
+  def deposit_resources
+    return [] unless is_mineable?
+
+    # Get unique deposit types with their info
+    deposits.uniq.map do |deposit_index|
+      item_type_key = CargoItem.item_types.key(deposit_index)
+      next unless item_type_key
+
+      item_data = CargoItem::ITEM_DATA[item_type_key.to_sym]
+      {
+        itemType: item_type_key,
+        name: item_data[:name]
+      }
+    end.compact
+  end
+
   # Serialize for frontend
   def as_frontend_json
     {
@@ -40,6 +57,7 @@ class Location < ApplicationRecord
       securityLevel: sector.security_level,
       hasShipyard: has_shipyard?,
       isMineable: is_mineable?,
+      depositResources: deposit_resources,
       connectedTo: connected_location_ids
     }
   end

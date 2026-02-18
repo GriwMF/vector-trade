@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 import { X, CheckCircle, AlertTriangle } from 'lucide-react';
 
 export function FlashMessages() {
-  const { flash } = usePage().props;
+  const { flash } = usePage();
   const [visible, setVisible] = useState<{ notice?: string; alert?: string }>({});
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export function FlashMessages() {
   if (!visible.notice && !visible.alert) return null;
 
   return (
-    <div className="fixed top-4 right-4 z-50 space-y-2 max-w-sm">
+    <div className="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm">
       {visible.notice && (
         <Toast
           message={visible.notice}

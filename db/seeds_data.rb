@@ -21,12 +21,12 @@ LOCATIONS_DATA = {
     { name: "Refinery Alpha", location_type: :industrial, x: 300, y: 180, description: "Industrial processing, buys ore", deposits: [] },
     { name: "Assembly Dock", location_type: :industrial, x: 280, y: 250, description: "Buys raw materials, sells electronics", deposits: [] },
     { name: "Scrap Yard", location_type: :outpost, x: 350, y: 220, description: "Random cheap goods", deposits: [] },
-    { name: "Asteroid Field Alpha", location_type: :mining_site, x: 320, y: 280, description: "Mine ore here", deposits: [3] }
+    { name: "Asteroid Field Alpha", location_type: :mining_site, x: 320, y: 280, description: "Mine ore here", deposits: [3, 3, 5] }
   ],
   "Outer Reach" => [
     { name: "Harvest Point", location_type: :agricultural, x: 450, y: 100, description: "Cheap food, cheap water", deposits: [] },
     { name: "Frontier Post", location_type: :outpost, x: 480, y: 180, description: "Buys everything at premium (risky!)", deposits: [] },
-    { name: "Ice Rings", location_type: :mining_site, x: 500, y: 250, description: "Mine water here", deposits: [0] },
+    { name: "Ice Rings", location_type: :mining_site, x: 500, y: 250, description: "Mine water here", deposits: [0, 0, 3] },
     { name: "Far Haven", location_type: :trade_hub, x: 520, y: 150, description: "Remote but excellent prices", deposits: [] }
   ]
 }.freeze

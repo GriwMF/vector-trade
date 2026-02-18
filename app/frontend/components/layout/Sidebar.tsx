@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import type { User } from '@/types';
 import { cn } from '@/lib/cn';
 import {
   LayoutDashboard,
@@ -17,7 +18,8 @@ const navItems = [
 ];
 
 export function Sidebar() {
-  const { url } = usePage();
+  const { url, props } = usePage();
+  const user = props.user as User | undefined;
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 bg-bg-base border-r border-border-default flex flex-col z-10">
@@ -71,9 +73,9 @@ export function Sidebar() {
             <span className="uppercase tracking-wide">Systems Online</span>
           </div>
           <p className="text-lg font-mono font-bold text-accent-amber drop-shadow-sm">
-            ₢ 189,450
+            ₢ {user?.credits?.toLocaleString() ?? '—'}
           </p>
-          <p className="text-xs text-text-muted">Total Fleet Value</p>
+          <p className="text-xs text-text-muted">Available Credits</p>
         </div>
       </div>
     </aside>

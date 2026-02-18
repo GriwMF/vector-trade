@@ -35,6 +35,10 @@ export interface Ship {
   origin: { id: number; name: string } | null;
   destination: { id: number; name: string } | null;
   upgrades: ShipUpgrade[];
+  miningStartedAt: string | null;
+  miningCyclesCollected: number;
+  pendingCycles: number;
+  miningCycleDuration: number;
 }
 
 // Location (was Station) from backend
@@ -50,6 +54,7 @@ export interface Location {
   securityLevel: SecurityLevel;
   hasShipyard: boolean;
   isMineable: boolean;
+  depositResources: DepositResource[];
   connectedTo: number[]; // Location IDs
 }
 
@@ -102,6 +107,12 @@ export interface ShipUpgrade {
   nextValue: number;
   upgradeCost: number;
   isMaxed: boolean;
+}
+
+// Deposit resource from backend
+export interface DepositResource {
+  itemType: ItemType;
+  name: string;
 }
 
 // ActivityLog from backend

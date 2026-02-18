@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_06_170637) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_18_161734) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -87,6 +87,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_06_170637) do
     t.integer "hull_level", default: 1, null: false
     t.integer "max_cargo"
     t.integer "max_hull"
+    t.integer "mining_cycles_collected", default: 0, null: false
+    t.datetime "mining_started_at"
     t.string "name"
     t.bigint "origin_id"
     t.integer "state"

@@ -24,10 +24,10 @@ export function OverviewTab({ ship, currentLocation, onNavigate }: OverviewTabPr
             <div>
               <p className="text-xs text-text-muted uppercase tracking-wider mb-1">Operational Status</p>
               <div className="flex items-center gap-2">
-                 <StatusIndicator
-                   status={isDocked ? 'green' : inTransit ? 'amber' : 'red'}
-                   label={isDocked ? 'Docked' : inTransit ? 'In Transit' : ship.state === 'mining' ? 'Mining' : 'Combat Alert'}
-                 />
+                <StatusIndicator
+                  status={isDocked ? 'green' : inTransit ? 'amber' : 'red'}
+                  label={isDocked ? 'Docked' : inTransit ? 'In Transit' : ship.state === 'mining' ? 'Mining' : 'Combat Alert'}
+                />
               </div>
             </div>
             {isDocked && onNavigate ? (
@@ -59,18 +59,18 @@ export function OverviewTab({ ship, currentLocation, onNavigate }: OverviewTabPr
       <Panel title="Navigation Data">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-             <div className="p-3 bg-bg-base rounded border border-border-subtle">
-               <span className="text-xs text-text-muted uppercase block mb-1">Sector</span>
-               <span className="text-lg font-mono text-text-primary capitalize">
-                 {currentLocation?.securityLevel || 'Unknown'} Security
-               </span>
-             </div>
-             <div className="p-3 bg-bg-base rounded border border-border-subtle">
-               <span className="text-xs text-text-muted uppercase block mb-1">Location</span>
-               <span className="text-lg font-mono text-text-primary">
-                 {ship.origin?.name || 'Deep Space'}
-               </span>
-             </div>
+            <div className="p-3 bg-bg-base rounded border border-border-subtle">
+              <span className="text-xs text-text-muted uppercase block mb-1">Sector</span>
+              <span className="text-lg font-mono text-text-primary capitalize">
+                {currentLocation?.securityLevel || 'Unknown'} Security
+              </span>
+            </div>
+            <div className="p-3 bg-bg-base rounded border border-border-subtle">
+              <span className="text-xs text-text-muted uppercase block mb-1">Location</span>
+              <span className="text-lg font-mono text-text-primary">
+                {ship.origin?.name || 'Deep Space'}
+              </span>
+            </div>
           </div>
 
           {inTransit && ship.destination && (
@@ -87,15 +87,30 @@ export function OverviewTab({ ship, currentLocation, onNavigate }: OverviewTabPr
             </div>
           )}
 
+          {ship.state === 'mining' && (
+            <div className="p-4 bg-bg-elevated rounded border border-accent-amber/30">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-accent-amber animate-pulse">⛏</span>
+                  <span className="text-sm text-accent-amber">Mining at {ship.origin?.name}</span>
+                </div>
+                {ship.miningCyclesCollected > 0 && (
+                  <span className="font-mono text-sm text-accent-green">{ship.miningCyclesCollected} cycles</span>
+                )}
+              </div>
+              <p className="text-xs text-text-muted mt-2">Continues while you're away — resources auto-collect on each cycle</p>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
-             <div className="flex justify-between items-center p-2">
-                <span className="text-sm text-text-secondary">Engine Output</span>
-                <span className="font-mono text-text-primary">100%</span>
-             </div>
-             <div className="flex justify-between items-center p-2">
-                <span className="text-sm text-text-secondary">Signature</span>
-                <span className="font-mono text-text-primary">Low</span>
-             </div>
+            <div className="flex justify-between items-center p-2">
+              <span className="text-sm text-text-secondary">Engine Output</span>
+              <span className="font-mono text-text-primary">100%</span>
+            </div>
+            <div className="flex justify-between items-center p-2">
+              <span className="text-sm text-text-secondary">Signature</span>
+              <span className="font-mono text-text-primary">Low</span>
+            </div>
           </div>
         </div>
       </Panel>

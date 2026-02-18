@@ -76,6 +76,36 @@ class ShipsController < ApplicationController
     redirect_back fallback_location: ship_path(@ship), notice: "Jettisoned #{qty}x #{name}"
   end
 
+  def mine
+    result = @ship.start_mining!
+
+    if result[:success]
+      redirect_back fallback_location: ship_path(@ship), notice: result[:message]
+    else
+      redirect_back fallback_location: ship_path(@ship), alert: result[:message]
+    end
+  end
+
+  def complete_mining
+    result = @ship.complete_mining!
+
+    if result[:success]
+      redirect_back fallback_location: ship_path(@ship), notice: result[:message]
+    else
+      redirect_back fallback_location: ship_path(@ship), alert: result[:message]
+    end
+  end
+
+  def stop_mining
+    result = @ship.stop_mining!
+
+    if result[:success]
+      redirect_back fallback_location: ship_path(@ship), notice: result[:message]
+    else
+      redirect_back fallback_location: ship_path(@ship), alert: result[:message]
+    end
+  end
+
   def upgrade
     upgrade_type = params[:upgrade_type]
 

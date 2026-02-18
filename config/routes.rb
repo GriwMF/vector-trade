@@ -23,6 +23,9 @@ Rails.application.routes.draw do
       post :jettison
       post :jettison_all
       post :upgrade
+      post :mine
+      post :complete_mining
+      post :stop_mining
     end
   end
   get 'map', to: 'pages#map'

@@ -78,6 +78,19 @@ export function ShipCard({ ship, locations }: ShipCardProps) {
             <span>En route to {ship.destination.name}</span>
           </div>
         )}
+        {ship.state === 'mining' && (
+          <div className="mt-2 space-y-1">
+            <div className="flex items-center gap-1.5 text-xs text-accent-amber">
+              <span className="animate-pulse">⛏</span>
+              <span>Mining at {ship.origin?.name}</span>
+            </div>
+            {ship.miningCyclesCollected > 0 && (
+              <div className="text-xs text-text-muted font-mono pl-4">
+                {ship.miningCyclesCollected} cycle{ship.miningCyclesCollected !== 1 ? 's' : ''} collected
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Stats Grid */}

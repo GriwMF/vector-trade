@@ -7,6 +7,164 @@ class Ship < ApplicationRecord
 
   enum :state, %i[docked traveling mining combat]
 
+  # --- Mining System (Idle/Catch-Up Pattern) ---
+  MINING_CYCLE_SECONDS = 10
+
+  # Start a mining session at the current location
+  # Sets mining_started_at for idle catch-up calculation
+  def start_mining!
+    return { success: false, message: "Ship must be docked" } unless docked?
+    return { success: false, message: "This location has no minable resources" } unless origin&.is_mineable?
+
+    min_volume = origin.deposits.map { |d| CargoItem::ITEM_DATA[CargoItem.item_types.key(d).to_sym][:volume] }.min || 1
+    return { success: false, message: "Cargo hold is full" } if cargo_used + min_volume > max_cargo
+
+    update!(
+      state: :mining,
+      mining_started_at: Time.current,
+      mining_cycles_collected: 0,
+      arrival_time: Time.current + MINING_CYCLE_SECONDS.seconds
+    )
+
+    ActivityLog.create!(
+      user: user,
+      loggable: self,
+      severity: :info,
+      message: "Started mining at #{origin.name}"
+    )
+
+    { success: true, message: "Mining started" }
+  end
+
+  # Collect any pending mining cycles (batch catch-up)
+  # This is the core idle mechanic — calculates how many cycles elapsed
+  # since mining_started_at and collects uncollected ones.
+  # Uses with_lock to prevent concurrent tab race conditions.
+  def collect_pending_mining!
+    return { success: false, message: "Ship is not mining" } unless mining?
+    return { success: false, message: "No mining session active" } unless mining_started_at
+
+    with_lock do
+      reload # get fresh state inside lock
+      return { success: true, message: "No longer mining", mined_summary: {} } unless mining?
+
+      elapsed_cycles = ((Time.current - mining_started_at) / MINING_CYCLE_SECONDS).floor
+      pending = elapsed_cycles - mining_cycles_collected
+      return { success: true, message: "No pending cycles", mined_summary: {} } if pending <= 0
+
+      mined_summary = Hash.new(0)
+      cycles_actually_collected = 0
+
+      pending.times do
+        deposit_index = origin.deposits.sample
+        item_type_key = CargoItem.item_types.key(deposit_index)
+        next unless item_type_key
+
+        item_data = CargoItem::ITEM_DATA[item_type_key.to_sym]
+        volume = item_data[:volume]
+
+        # Stop if cargo is full
+        if cargo_used + volume > max_cargo
+          update!(
+            state: :docked,
+            arrival_time: nil,
+            mining_started_at: nil,
+            mining_cycles_collected: 0
+          )
+
+          # Log what we collected before stopping
+          log_mined_summary(mined_summary) if mined_summary.any?
+          ActivityLog.create!(
+            user: user,
+            loggable: self,
+            severity: :warning,
+            message: "Mining stopped — cargo hold full"
+          )
+
+          return {
+            success: true,
+            message: "Cargo hold full — mining stopped",
+            mined_summary: mined_summary,
+            stopped: true
+          }
+        end
+
+        # Add to cargo
+        cargo_item = cargo_items.find_by(item_type: item_type_key)
+        if cargo_item
+          cargo_item.update!(quantity: cargo_item.quantity + 1)
+        else
+          cargo_items.create!(item_type: item_type_key, quantity: 1)
+        end
+
+        mined_summary[item_data[:name]] += 1
+        cycles_actually_collected += 1
+        reload # refresh cargo_items for next volume check
+      end
+
+      # Update tracking — mining continues
+      next_arrival = mining_started_at + (elapsed_cycles + 1) * MINING_CYCLE_SECONDS.seconds
+      # If next_arrival is already in the past, set it to now + cycle
+      next_arrival = Time.current + MINING_CYCLE_SECONDS.seconds if next_arrival <= Time.current
+
+      update!(
+        mining_cycles_collected: mining_cycles_collected + cycles_actually_collected,
+        arrival_time: next_arrival
+      )
+
+      log_mined_summary(mined_summary) if mined_summary.any?
+
+      {
+        success: true,
+        message: mined_summary.any? ? format_mined_message(mined_summary) : "No pending cycles",
+        mined_summary: mined_summary,
+        stopped: false
+      }
+    end
+  end
+
+  # Called by frontend timer or page-load catch-up
+  def complete_mining!
+    collect_pending_mining!
+  end
+
+  # Stop mining — collect pending cycles first, then stop
+  def stop_mining!
+    return { success: false, message: "Ship is not mining" } unless mining?
+
+    # Collect any pending cycles so player doesn't lose progress
+    result = collect_pending_mining!
+    mined_summary = result[:mined_summary] || {}
+
+    # If collect already stopped us (cargo full), we're done
+    return result if result[:stopped]
+
+    # Now stop
+    reload
+    update!(
+      state: :docked,
+      arrival_time: nil,
+      mining_started_at: nil,
+      mining_cycles_collected: 0
+    )
+
+    ActivityLog.create!(
+      user: user,
+      loggable: self,
+      severity: :info,
+      message: "Stopped mining at #{origin.name}"
+    )
+
+    { success: true, message: "Mining stopped", mined_summary: mined_summary }
+  end
+
+  # How many cycles are pending collection
+  def pending_mining_cycles
+    return 0 unless mining? && mining_started_at
+    elapsed = ((Time.current - mining_started_at) / MINING_CYCLE_SECONDS).floor
+    [ elapsed - mining_cycles_collected, 0 ].max
+  end
+
   # --- Upgrade System ---
   UPGRADE_CONFIG = {
     cargo: {
@@ -60,7 +218,7 @@ class Ship < ApplicationRecord
 
       # If upgrading hull, also heal the new HP (optional: full heal on hull upgrade)
       if type.to_sym == :hull
-        update!(hull: [hull + config[:increment], new_stat_value].min)
+        update!(hull: [ hull + config[:increment], new_stat_value ].min)
       end
 
       ActivityLog.create!(
@@ -258,7 +416,27 @@ class Ship < ApplicationRecord
       arrivalTime: arrival_time&.iso8601,
       origin: origin ? { id: origin.id, name: origin.name } : nil,
       destination: destination ? { id: destination.id, name: destination.name } : nil,
-      upgrades: upgrade_info
+      upgrades: upgrade_info,
+      miningStartedAt: mining_started_at&.iso8601,
+      miningCyclesCollected: mining_cycles_collected,
+      pendingCycles: pending_mining_cycles,
+      miningCycleDuration: MINING_CYCLE_SECONDS
     }
+  end
+
+  private
+
+  def log_mined_summary(summary)
+    return if summary.empty?
+    ActivityLog.create!(
+      user: user,
+      loggable: self,
+      severity: :success,
+      message: "Mined #{format_mined_message(summary)} at #{origin.name}"
+    )
+  end
+
+  def format_mined_message(summary)
+    summary.map { |name, qty| "#{qty}x #{name}" }.join(", ")
   end
 end

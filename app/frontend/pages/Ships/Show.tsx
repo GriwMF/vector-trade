@@ -9,7 +9,7 @@ import { MarketTab } from '@/components/ships/tabs/MarketTab';
 import { UpgradesTab } from '@/components/ships/tabs/UpgradesTab';
 import { NavigationTab } from '@/components/ships/tabs/NavigationTab';
 import { ShipStatusBadge } from '@/components/ships/ShipStatusBadge';
-import type { Ship, CargoItem, MarketOrder, Location, User } from '@/types';
+import type { Ship, CargoItem, MarketOrder, Location, User, Sector, Hyperlane } from '@/types';
 
 // Icons
 import { LayoutDashboard, Box, ShoppingCart, ArrowUpCircle, Map, ChevronRight } from 'lucide-react';
@@ -25,9 +25,12 @@ interface ShipShowProps {
   cargoItems: CargoItem[];
   marketOrders: MarketOrder[];
   locations: Location[];
+  sectors: Sector[];
+  hyperlanes: Hyperlane[];
+  allMarketOrders: MarketOrder[];
 }
 
-export default function ShipShow({ user, ship, cargoItems = [], marketOrders = [], locations = [] }: ShipShowProps) {
+export default function ShipShow({ user, ship, cargoItems = [], marketOrders = [], locations = [], sectors = [], hyperlanes = [], allMarketOrders = [] }: ShipShowProps) {
   const [activeTab, setActiveTab] = useState(getInitialTab);
 
   const handleTabChange = useCallback((tabId: string) => {
@@ -49,10 +52,10 @@ export default function ShipShow({ user, ship, cargoItems = [], marketOrders = [
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard, content: <OverviewTab ship={ship} currentLocation={currentLocation} onNavigate={() => handleTabChange('navigation')} /> },
-    { id: 'cargo', label: 'Cargo Hold', icon: Box, content: <CargoTab ship={ship} cargoItems={cargoItems} /> },
+    { id: 'cargo', label: 'Cargo Hold', icon: Box, content: <CargoTab ship={ship} cargoItems={cargoItems} currentLocation={currentLocation} /> },
     { id: 'market', label: 'Market', icon: ShoppingCart, content: <MarketTab ship={ship} user={user} cargoItems={cargoItems} marketOrders={marketOrders} currentLocation={currentLocation} /> },
     { id: 'upgrades', label: 'Engineering', icon: ArrowUpCircle, content: <UpgradesTab ship={ship} user={user} currentLocation={currentLocation} /> },
-    { id: 'navigation', label: 'Navigation', icon: Map, content: <NavigationTab ship={ship} locations={locations} currentLocation={currentLocation} /> },
+    { id: 'navigation', label: 'Navigation', icon: Map, content: <NavigationTab ship={ship} locations={locations} currentLocation={currentLocation} sectors={sectors} hyperlanes={hyperlanes} marketOrders={allMarketOrders} /> },
   ];
 
   return (
@@ -68,10 +71,10 @@ export default function ShipShow({ user, ship, cargoItems = [], marketOrders = [
         title={ship.name}
         subtitle={`VT-${String(ship.id).padStart(3, '0')}`}
         action={
-           <div className="flex items-center gap-4">
-             <ShipStatusBadge state={ship.state} />
-             <Button variant="outline" onClick={() => router.reload()}>Refresh Data</Button>
-           </div>
+          <div className="flex items-center gap-4">
+            <ShipStatusBadge state={ship.state} />
+            <Button variant="outline" onClick={() => router.reload()}>Refresh Data</Button>
+          </div>
         }
       />
 
