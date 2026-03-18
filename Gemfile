@@ -59,4 +59,4 @@ gem "rspec-rails", "~> 8.0", groups: [ :development, :test ]
 
 gem "inertia_rails", "~> 3.16"
 
-gem "vite_rails", "~> 3.0"
+gem "vite_rails", "~> 3.10"
