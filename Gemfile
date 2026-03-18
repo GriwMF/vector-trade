@@ -57,6 +57,6 @@ end
 
 gem "rspec-rails", "~> 8.0", groups: [ :development, :test ]
 
-gem "inertia_rails", "~> 3.16"
+gem "inertia_rails", "~> 3.18"
 
 gem "vite_rails", "~> 3.0"
